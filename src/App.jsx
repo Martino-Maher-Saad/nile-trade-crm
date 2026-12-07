@@ -7,7 +7,7 @@ import AssignmentOutlinedIcon from '@mui/icons-material/AssignmentOutlined';
 import BuildOutlinedIcon from '@mui/icons-material/BuildOutlined';
 import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
 import { createAppTheme, rtlCache, ltrCache } from './core/theme';
-import Layout from './shared/layout/layout';
+import Layout from './shared/layout/Layout';
 import InfoBanner from './shared/components/InfoBanner';
 import StatCard from './shared/components/StatCard';
 import StatusChip from './shared/components/StatusChip';
@@ -18,7 +18,7 @@ function App() {
 
   const theme = useMemo(
     () => createAppTheme(i18n.language, dir),
-    [i18n.language, dir]
+    [i18n.language, dir],
   );
 
   useEffect(() => {
@@ -27,12 +27,20 @@ function App() {
   }, [dir, i18n.language]);
 
   return (
-    <CacheProvider value={dir === 'rtl' ? rtlCache : ltrCache}>
+    <CacheProvider value={dir === "rtl" ? rtlCache : ltrCache}>
       <ThemeProvider theme={theme}>
         <CssBaseline />
         <Layout>
           <Stack spacing={2.5}>
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}>
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                flexWrap: "wrap",
+                gap: 1,
+              }}
+            >
               <Box>
                 <Typography variant="h4">سجل الطلبات</Typography>
                 <Typography variant="body2" color="text.secondary">
@@ -52,7 +60,11 @@ function App() {
               icon={<SyncIcon fontSize="small" />}
               message="يوجد تحديثات جديدة: 1 إضافة • 2 تعديل"
               actions={
-                <Button size="small" variant="outlined" sx={{ bgcolor: 'background.paper' }}>
+                <Button
+                  size="small"
+                  variant="outlined"
+                  sx={{ bgcolor: "background.paper" }}
+                >
                   تحديث الجدول الآن
                 </Button>
               }

@@ -1,7 +1,30 @@
 {
-    "welcome": "hello welcome",
-    "navbar": {
-        "dashboard": "dashboard2",
-        "leads": "leads2"
+  "brand": {
+    "name": "Nile Trade CRM",
+    "subtitle": "Agri & Grain Machinery"
+  },
+  "drawer": {
+    "dashboard": "Dashboard",
+    "leads": "Leads",
+    "organizations": "Organizations",
+    "requests": "Requests Log",
+    "daily_reports": "Daily Report",
+    "catalogs": "Machine Catalog",
+    "settings": "Settings"
+  },
+  "topbar": {
+    "searchByPhone": "By Phone",
+    "searchByOrg": "By Organization",
+    "searchByCode": "By Code",
+    "searchPlaceholder": "Search by phone, organization, or request code...",
+    "connectedLive": "Live Connected",
+    "roles": {
+      "admin": "Admin",
+      "sales_manager": "Sales Mgr",
+      "sales": "Sales"
     }
+  },
+  "common": {
+    "langSwitch": "عربي"
+  }
 }

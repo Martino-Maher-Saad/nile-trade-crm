@@ -1,7 +1,30 @@
 {
-    "welcome": "مرحبا بك",
-    "navbar": {
-        "dashboard": "داش بورد",
-        "leads": "عملاء"
+  "brand": {
+    "name": "Nile Trade CRM",
+    "subtitle": "النيل للتجارة والتكنولوجيا"
+  },
+  "drawer": {
+    "dashboard": "لوحة التحكم",
+    "leads": "العملاء",
+    "organizations": "المؤسسات والمصانع",
+    "requests": "سجل الطلبات",
+    "daily_reports": "التقرير اليومي",
+    "catalogs": "كتالوج الماكينات",
+    "settings": "الإعدادات"
+  },
+  "topbar": {
+    "searchByPhone": "برقم التليفون",
+    "searchByOrg": "باسم المؤسسة",
+    "searchByCode": "بكود الطلب",
+    "searchPlaceholder": "ابحث برقم التليفون، اسم المؤسسة، أو كود الطلب...",
+    "connectedLive": "متصل لحظياً",
+    "roles": {
+      "admin": "أدمن",
+      "sales_manager": "مدير مبيعات",
+      "sales": "سيلز"
     }
+  },
+  "common": {
+    "langSwitch": "EN"
+  }
 }

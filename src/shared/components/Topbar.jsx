@@ -13,14 +13,15 @@ import SearchIcon from '@mui/icons-material/Search';
 import LanguageIcon from '@mui/icons-material/Language';
 import { useTranslation } from 'react-i18next';
 import StatusChip from './StatusChip';
+import { useAuth } from '../../features/auth/context/AuthContext';
 
 const Topbar = memo(function Topbar({ drawerOpen, onOpenDrawer, onSearch }) {
   const { t, i18n } = useTranslation();
+  const { user, switchRole } = useAuth();
 
-  // حالة البحث والأدوار معزولة هنا عشان ما تعملش Re-render لباقي الصفحة أثناء الكتابة
+  // حالة البحث معزولة هنا عشان ما تعملش Re-render لباقي الصفحة أثناء الكتابة
   const [searchMode, setSearchMode] = useState('phone');
   const [searchText, setSearchText] = useState('');
-  const [previewRole, setPreviewRole] = useState('sales_manager');
 
   const toggleLang = () => {
     i18n.changeLanguage(i18n.language === 'ar' ? 'en' : 'ar');
@@ -48,7 +49,7 @@ const Topbar = memo(function Topbar({ drawerOpen, onOpenDrawer, onSearch }) {
         flexShrink: 0,
       }}
     >
-      {/* يمين التوب بار: زرار فتح الدراور (عندما يكون مغلقاً) + شريط البحث المقسّم */}
+      {/* يمين التوب بار: زرار فتح الدراور + شريط البحث المقسّم */}
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexGrow: 1, maxWidth: 680 }}>
         {!drawerOpen && (
           <IconButton onClick={onOpenDrawer} size="small" sx={{ border: 1, borderColor: 'divider', borderRadius: 2 }}>
@@ -112,9 +113,9 @@ const Topbar = memo(function Topbar({ drawerOpen, onOpenDrawer, onSearch }) {
         <StatusChip label={t('topbar.connectedLive')} tone="success" dot />
 
         <ToggleButtonGroup
-          value={previewRole}
+          value={user?.role || 'sales_manager'}
           exclusive
-          onChange={(_, next) => next && setPreviewRole(next)}
+          onChange={(_, next) => next && switchRole(next)}
           size="small"
           sx={{
             display: { xs: 'none', lg: 'inline-flex' },

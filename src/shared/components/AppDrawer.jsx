@@ -1,4 +1,5 @@
 import { memo, useMemo } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Avatar,
   Box,
@@ -10,6 +11,7 @@ import {
   ListItemButton,
   ListItemIcon,
   ListItemText,
+  Tooltip,
   Typography,
 } from '@mui/material';
 import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined';
@@ -20,26 +22,35 @@ import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
 import PrecisionManufacturingOutlinedIcon from '@mui/icons-material/PrecisionManufacturingOutlined';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import MenuOpenIcon from '@mui/icons-material/MenuOpen';
+import LogoutIcon from '@mui/icons-material/Logout';
 import { useTranslation } from 'react-i18next';
 import logo from '../../core/assests/images/logo2.png';
+import { useAuth } from '../../features/auth/context/AuthContext';
 
 const DRAWER_WIDTH = 250;
 
-const AppDrawer = memo(function AppDrawer({ open, onToggle, activeKey, onSelect }) {
+const AppDrawer = memo(function AppDrawer({ open, onToggle }) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const { user, logout } = useAuth();
 
-  const menuItems = useMemo(
-    () => [
-      { key: 'dashboard', label: t('drawer.dashboard'), icon: <DashboardOutlinedIcon fontSize="small" /> },
-      { key: 'requests', label: t('drawer.requests'), icon: <AssignmentOutlinedIcon fontSize="small" /> },
-      { key: 'leads', label: t('drawer.leads'), icon: <PeopleOutlinedIcon fontSize="small" /> },
-      { key: 'organizations', label: t('drawer.organizations'), icon: <BusinessOutlinedIcon fontSize="small" /> },
-      { key: 'daily_reports', label: t('drawer.daily_reports'), icon: <EventNoteOutlinedIcon fontSize="small" /> },
-      { key: 'catalogs', label: t('drawer.catalogs'), icon: <PrecisionManufacturingOutlinedIcon fontSize="small" />, badge: 75 },
-      { key: 'settings', label: t('drawer.settings'), icon: <SettingsOutlinedIcon fontSize="small" /> },
-    ],
-    [t]
-  );
+  const menuItems = useMemo(() => {
+    const items = [
+      { path: '/dashboard', label: t('drawer.dashboard'), icon: <DashboardOutlinedIcon fontSize="small" /> },
+      { path: '/requests', label: t('drawer.requests'), icon: <AssignmentOutlinedIcon fontSize="small" /> },
+      { path: '/leads', label: t('drawer.leads'), icon: <PeopleOutlinedIcon fontSize="small" /> },
+      { path: '/organizations', label: t('drawer.organizations'), icon: <BusinessOutlinedIcon fontSize="small" /> },
+      { path: '/daily-reports', label: t('drawer.daily_reports'), icon: <EventNoteOutlinedIcon fontSize="small" /> },
+      { path: '/catalog', label: t('drawer.catalogs'), icon: <PrecisionManufacturingOutlinedIcon fontSize="small" />, badge: 75 },
+    ];
+
+    if (user?.role === 'admin') {
+      items.push({ path: '/settings', label: t('drawer.settings'), icon: <SettingsOutlinedIcon fontSize="small" /> });
+    }
+
+    return items;
+  }, [t, user?.role]);
 
   return (
     <Drawer
@@ -99,12 +110,12 @@ const AppDrawer = memo(function AppDrawer({ open, onToggle, activeKey, onSelect 
 
         <List sx={{ px: 1.5, py: 2, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
           {menuItems.map((item) => {
-            const isActive = activeKey === item.key;
+            const isActive = pathname === item.path;
             return (
-              <ListItem key={item.key} disablePadding>
+              <ListItem key={item.path} disablePadding>
                 <ListItemButton
                   selected={isActive}
-                  onClick={() => onSelect(item.key)}
+                  onClick={() => navigate(item.path)}
                   sx={{
                     borderRadius: 2,
                     py: 1,
@@ -147,30 +158,38 @@ const AppDrawer = memo(function AppDrawer({ open, onToggle, activeKey, onSelect 
         </List>
       </Box>
 
-      {/* الجزء السفلي: بيانات الموظف الحالي كما في 1.png و 3.png */}
+      {/* الجزء السفلي: بيانات الموظف الحالي + تسجيل الخروج */}
       <Box>
         <Divider />
-        <Box sx={{ p: 2, display: 'flex', alignItems: 'center', gap: 1.5 }}>
-          <Avatar
-            sx={{
-              width: 36,
-              height: 36,
-              bgcolor: 'primary.light',
-              color: 'primary.main',
-              fontSize: '0.85rem',
-              fontWeight: 700,
-            }}
-          >
-            أم
-          </Avatar>
-          <Box sx={{ minWidth: 0 }}>
-            <Typography variant="body1" fontWeight={600} noWrap>
-              أحمد المنشاوي
-            </Typography>
-            <Typography variant="caption" color="text.secondary" noWrap display="block">
-              {t('topbar.roles.sales_manager')}
-            </Typography>
+        <Box sx={{ p: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0 }}>
+            <Avatar
+              sx={{
+                width: 36,
+                height: 36,
+                bgcolor: 'primary.light',
+                color: 'primary.main',
+                fontSize: '0.85rem',
+                fontWeight: 700,
+              }}
+            >
+              {user?.initials || 'أم'}
+            </Avatar>
+            <Box sx={{ minWidth: 0 }}>
+              <Typography variant="body1" fontWeight={600} noWrap>
+                {user?.fullName}
+              </Typography>
+              <Typography variant="caption" color="text.secondary" noWrap display="block">
+                {t(`topbar.roles.${user?.role || 'sales'}`)}
+              </Typography>
+            </Box>
           </Box>
+
+          <Tooltip title="تسجيل الخروج">
+            <IconButton onClick={logout} size="small" color="error">
+              <LogoutIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
         </Box>
       </Box>
     </Drawer>

@@ -1,52 +1,72 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useContext,
+} from "react";
+import { supabase } from "../../../core/lib/supabaseClient";
+import { getUserProfile, loginUser, logoutUser } from "../data/authRepo";
 
 const AuthContext = createContext(null);
 
-const DEMO_USERS = {
-  admin: { id: 'u-admin-1', fullName: 'أحمد المنشاوي', role: 'admin', initials: 'أم' },
-  sales_manager: { id: 'u-mgr-1', fullName: 'أحمد المنشاوي', role: 'sales_manager', initials: 'أم' },
-  sales: { id: 'u-sales-1', fullName: 'م. كريم صلاح', role: 'sales', initials: 'كس' },
-};
-
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => {
-    try {
-      const saved = localStorage.getItem('crm_demo_user');
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
-  });
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  const login = useCallback((email) => {
-    const nextUser = {
-      ...DEMO_USERS.sales_manager,
-      email,
+  useEffect(() => {
+    const initAuth = async () => {
+      try {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        if (session?.user) {
+          const profile = await getUserProfile(session.user.id);
+          setUser(profile);
+        }
+      } catch {
+        setUser(null);
+      } finally {
+        setLoading(false);
+      }
     };
-    localStorage.setItem('crm_demo_user', JSON.stringify(nextUser));
-    setUser(nextUser);
+    initAuth();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_OUT") setUser(null);
+    });
+    return () => subscription.unsubscribe();
   }, []);
 
-  const logout = useCallback(() => {
-    localStorage.removeItem('crm_demo_user');
+  const login = useCallback(async (email, password) => {
+    const profile = await loginUser(email, password);
+    setUser(profile);
+    return profile;
+  }, []);
+
+  const logout = useCallback(async () => {
+    await logoutUser();
     setUser(null);
   }, []);
 
-  const switchRole = useCallback((roleCode) => {
-    const nextUser = DEMO_USERS[roleCode] || DEMO_USERS.sales_manager;
-    localStorage.setItem('crm_demo_user', JSON.stringify(nextUser));
-    setUser(nextUser);
-  }, []);
+  const can = useCallback(
+    (permCode) => Boolean(user?.permissions?.includes(permCode)),
+    [user],
+  );
 
   const value = useMemo(
     () => ({
       user,
+      loading,
       isAuthenticated: Boolean(user),
       login,
       logout,
-      switchRole,
+      can,
     }),
-    [user, login, logout, switchRole]
+    [user, loading, login, logout, can],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
@@ -54,6 +74,6 @@ export function AuthProvider({ children }) {
 
 export function useAuth() {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be used inside AuthProvider');
+  if (!ctx) throw new Error("useAuth must be used inside AuthProvider");
   return ctx;
 }

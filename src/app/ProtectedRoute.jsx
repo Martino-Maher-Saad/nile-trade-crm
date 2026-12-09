@@ -1,5 +1,6 @@
-import { Navigate, Outlet } from 'react-router-dom';
-import { useAuth } from '../features/auth/context/AuthContext';
+import { Navigate, Outlet } from "react-router-dom";
+import { useAuth } from "../features/auth/context/AuthContext";
+import { Box, CircularProgress } from "@mui/material";
 
 /**
  * حارس المسارات:
@@ -7,13 +8,27 @@ import { useAuth } from '../features/auth/context/AuthContext';
  * 2) يمنع أي دور غير مصرح له من دخول صفحات الأدمن (مثل /settings)
  */
 export default function ProtectedRoute({ allowedRoles }) {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, loading } = useAuth();
+  if (loading) {
+    return (
+      <Box
+        sx={{
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
+          minHeight: "100vh",
+        }}
+      >
+        <CircularProgress></CircularProgress>
+      </Box>
+    );
+  }
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
   }
 
-  if (allowedRoles && !allowedRoles.includes(user?.role)) {
+  if (allowedRoles && !allowedRoles.includes(user?.roleCode)) {
     return <Navigate to="/requests" replace />;
   }
 

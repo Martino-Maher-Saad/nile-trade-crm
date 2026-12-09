@@ -1,11 +1,13 @@
-import { useEffect, useMemo } from 'react';
-import { useTranslation } from 'react-i18next';
-import { CacheProvider } from '@emotion/react';
-import { ThemeProvider, CssBaseline } from '@mui/material';
-import { BrowserRouter } from 'react-router-dom';
-import { createAppTheme, rtlCache, ltrCache } from './core/theme';
-import { AuthProvider } from './features/auth/context/AuthContext';
-import AppRouter from './app/AppRouter';
+import { useEffect, useMemo } from "react";
+import { useTranslation } from "react-i18next";
+import { CacheProvider } from "@emotion/react";
+import { ThemeProvider, CssBaseline } from "@mui/material";
+import { BrowserRouter } from "react-router-dom";
+import { createAppTheme, rtlCache, ltrCache } from "./core/theme";
+import { AuthProvider } from "./features/auth/context/AuthContext";
+import AppRouter from "./app/AppRouter";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { queryClient } from "./core/lib/queryClient";
 
 function App() {
   const { i18n } = useTranslation();
@@ -13,7 +15,7 @@ function App() {
 
   const theme = useMemo(
     () => createAppTheme(i18n.language, dir),
-    [i18n.language, dir]
+    [i18n.language, dir],
   );
 
   useEffect(() => {
@@ -22,14 +24,16 @@ function App() {
   }, [dir, i18n.language]);
 
   return (
-    <CacheProvider value={dir === 'rtl' ? rtlCache : ltrCache}>
+    <CacheProvider value={dir === "rtl" ? rtlCache : ltrCache}>
       <ThemeProvider theme={theme}>
         <CssBaseline />
-        <AuthProvider>
-          <BrowserRouter>
-            <AppRouter />
-          </BrowserRouter>
-        </AuthProvider>
+        <QueryClientProvider client={queryClient}>
+          <AuthProvider>
+            <BrowserRouter>
+              <AppRouter />
+            </BrowserRouter>
+          </AuthProvider>
+        </QueryClientProvider>
       </ThemeProvider>
     </CacheProvider>
   );

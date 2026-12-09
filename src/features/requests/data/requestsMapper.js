@@ -1,0 +1,63 @@
+const toMap = (list = []) => new Map(list.map((item) => [item.id, item]));
+
+export const buildLookupsMaps = (lookups) => ({
+  govs: toMap(lookups?.governorates),
+  centers: toMap(lookups?.centers),
+  types: toMap(lookups?.requestTypes),
+  stages: toMap(lookups?.requestStages),
+  employees: toMap(lookups?.employees),
+});
+
+export const mapRequestRow = (row, maps) => {
+  const type = maps.types.get(row.request_type_id);
+  const stage = maps.stages.get(row.stage_id);
+  const gov = maps.govs.get(row.governorate_id);
+  const center = maps.centers.get(row.center_id);
+  const assignee = maps.employees.get(row.assigned_to);
+  const creator = maps.employees.get(row.created_by);
+
+  const prefix = type?.prefix || "REQ";
+
+  return {
+    id: row.id,
+    code: `${prefix}-${String(row.id).padStart(4, "0")}`,
+
+    requestTypeId: row.request_type_id,
+    requestTypeCode: type?.code || "",
+    requestTypeName: type?.name_ar || "",
+
+    stageId: row.stage_id,
+    stageCode: stage?.code || "",
+    stageName: stage?.name_ar || "",
+    isTerminal: Boolean(stage?.is_terminal),
+
+    leadPhone: row.lead_phone,
+    leadName: row.lead?.full_name || "",
+
+    organizationId: row.organization_id,
+    organizationCode: row.organization_id
+      ? `NT-${String(row.organization_id).padStart(4, "0")}`
+      : "",
+    organizationName: row.organization?.name || "",
+
+    governorateId: row.governorate_id,
+    governorateName: gov?.name_ar || "",
+    centerId: row.center_id,
+    centerName: center?.name_ar || "",
+    address: row.address || "",
+    locationUrl: row.location_url || "",
+
+    assignedTo: row.assigned_to,
+    assignedToName: assignee?.full_name || "غير مسند",
+
+    primaryRequest: row.primary_request,
+    secondaryRequest: row.secondary_request || "",
+    details: row.details || [],
+    historyPoints: row.history_points || [],
+
+    lastActivityAt: row.last_activity_at,
+    createdAt: row.created_at,
+    createdBy: row.created_by,
+    createdByName: creator?.full_name || "",
+  };
+};

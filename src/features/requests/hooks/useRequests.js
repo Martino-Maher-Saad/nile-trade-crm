@@ -21,10 +21,24 @@ export function useRequests(filters = {}) {
         : user?.id,
   };
 
+  // نكيش الصفحات الافتراضية فقط؛ أي فلتر أو بحث لا يُحفظ في الكاش بعد الخروج منه
+  const hasAnyFilter = Boolean(
+    filters.leadPhone ||
+      filters.requestTypeId ||
+      filters.stageId ||
+      filters.governorateId ||
+      filters.centerId ||
+      filters.organizationId ||
+      filters.assignedTo ||
+      filters.searchQuery,
+  );
+
   return useQuery({
     queryKey: ["requests", "list", effectiveFilters],
     queryFn: () => getRequests(effectiveFilters, lookups),
     enabled: Boolean(lookups && user),
     placeholderData: keepPreviousData,
+    staleTime: hasAnyFilter ? 0 : Infinity,
+    gcTime: hasAnyFilter ? 0 : 1000 * 60 * 30,
   });
 }

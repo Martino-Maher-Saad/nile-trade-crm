@@ -1,4 +1,6 @@
-import { Box, Typography } from "@mui/material";
+import { Box, IconButton, Tooltip, Typography } from "@mui/material";
+import LocationOnOutlinedIcon from "@mui/icons-material/LocationOnOutlined";
+import HistoryOutlinedIcon from "@mui/icons-material/HistoryOutlined";
 import StatusChip from "../../../../shared/components/StatusChip";
 
 const REQUEST_TYPE_TONE = {
@@ -29,7 +31,7 @@ const formatDateTime = (value) => {
   }).format(date);
 };
 
-export const getRequestsColumns = () => [
+export const getRequestsColumns = ({ onOpenDetails } = {}) => [
   {
     field: "code",
     headerName: "الكود",
@@ -47,7 +49,7 @@ export const getRequestsColumns = () => [
   {
     field: "requestTypeName",
     headerName: "نوع الطلب",
-    width: 120,
+    width: 115,
     sortable: false,
     renderCell: ({ row, value }) => (
       <StatusChip
@@ -59,81 +61,130 @@ export const getRequestsColumns = () => [
   {
     field: "stageName",
     headerName: "المرحلة",
-    width: 155,
+    width: 150,
     sortable: false,
     renderCell: ({ row, value }) => (
       <StatusChip label={value || "—"} tone={getStageTone(row)} dot />
     ),
   },
   {
-    field: "leadName",
+    field: "leadPhone",
     headerName: "العميل",
-    minWidth: 185,
-    flex: 1,
+    minWidth: 165,
     sortable: false,
     renderCell: ({ row }) => (
       <Box sx={{ display: "flex", flexDirection: "column", justifyContent: "center", py: 0.5 }}>
-        <Typography variant="body2" fontWeight={600} noWrap>
-          {row.leadName || "—"}
-        </Typography>
         <Typography
-          variant="caption"
-          color="text.secondary"
+          variant="body2"
+          fontWeight={600}
           sx={{ direction: "ltr", textAlign: "left", fontFamily: "Inter, sans-serif" }}
           noWrap
         >
           {row.leadPhone}
         </Typography>
+        {row.leadName && (
+          <Typography variant="caption" color="text.secondary" noWrap>
+            {row.leadName}
+          </Typography>
+        )}
       </Box>
     ),
   },
   {
     field: "organizationName",
     headerName: "المؤسسة",
-    minWidth: 175,
-    flex: 1,
+    minWidth: 170,
+    flex: 0.9,
     sortable: false,
     renderCell: ({ row }) =>
       row.organizationId ? (
-        <Box sx={{ display: "flex", flexDirection: "column", justifyContent: "center", py: 0.5 }}>
-          <Typography variant="body2" fontWeight={500} noWrap>
-            {row.organizationName}
-          </Typography>
-          <Typography
-            variant="caption"
-            color="text.muted"
-            sx={{ fontFamily: "Inter, sans-serif" }}
-            noWrap
-          >
-            {row.organizationCode}
-          </Typography>
-        </Box>
+        <Typography variant="body2" fontWeight={500} noWrap>
+          {row.organizationName}
+        </Typography>
       ) : (
         <Typography variant="caption" color="text.muted">
-          عميل فردي
+          غير مربوط بمؤسسة
         </Typography>
       ),
   },
   {
     field: "governorateName",
-    headerName: "الموقع",
-    minWidth: 150,
+    headerName: "المحافظة / المركز",
+    minWidth: 155,
     sortable: false,
     renderCell: ({ row }) => (
-      <Typography variant="body2" color="text.secondary" noWrap>
-        {[row.governorateName, row.centerName].filter(Boolean).join(" - ") || "—"}
+      <Box sx={{ display: "flex", flexDirection: "column", justifyContent: "center", py: 0.5 }}>
+        <Typography variant="body2" fontWeight={500} noWrap>
+          {row.governorateName || "—"}
+        </Typography>
+        <Typography variant="caption" color="text.secondary" noWrap>
+          {row.centerName || "—"}
+        </Typography>
+      </Box>
+    ),
+  },
+  {
+    field: "address",
+    headerName: "العنوان",
+    minWidth: 160,
+    flex: 0.9,
+    sortable: false,
+    renderCell: ({ value }) => (
+      <Tooltip title={value || ""} arrow disableHoverListener={!value}>
+        <Typography variant="body2" color="text.secondary" noWrap>
+          {value || "—"}
+        </Typography>
+      </Tooltip>
+    ),
+  },
+  {
+    field: "locationUrl",
+    headerName: "الموقع",
+    width: 85,
+    align: "center",
+    headerAlign: "center",
+    sortable: false,
+    renderCell: ({ value }) =>
+      value ? (
+        <Tooltip title="فتح الموقع على الخريطة">
+          <IconButton
+            size="small"
+            color="primary"
+            component="a"
+            href={value}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <LocationOnOutlinedIcon fontSize="small" />
+          </IconButton>
+        </Tooltip>
+      ) : (
+        <Typography variant="caption" color="text.muted">
+          —
+        </Typography>
+      ),
+  },
+  {
+    field: "assignedToName",
+    headerName: "المسؤول",
+    width: 140,
+    sortable: false,
+    renderCell: ({ value }) => (
+      <Typography variant="body2" fontWeight={500} noWrap>
+        {value}
       </Typography>
     ),
   },
   {
     field: "primaryRequest",
-    headerName: "تفاصيل الطلب",
+    headerName: "الطلب الرئيسي / الفرعي",
     minWidth: 210,
     flex: 1.2,
     sortable: false,
     renderCell: ({ row }) => (
       <Box sx={{ display: "flex", flexDirection: "column", justifyContent: "center", py: 0.5 }}>
-        <Typography variant="body2" noWrap>
+        <Typography variant="body2" fontWeight={500} noWrap>
           {row.primaryRequest}
         </Typography>
         {row.secondaryRequest && (
@@ -145,20 +196,9 @@ export const getRequestsColumns = () => [
     ),
   },
   {
-    field: "assignedToName",
-    headerName: "المسؤول",
-    width: 145,
-    sortable: false,
-    renderCell: ({ value }) => (
-      <Typography variant="body2" fontWeight={500} noWrap>
-        {value}
-      </Typography>
-    ),
-  },
-  {
     field: "lastActivityAt",
     headerName: "آخر نشاط",
-    width: 165,
+    width: 155,
     sortable: true,
     renderCell: ({ value }) => (
       <Typography variant="caption" color="text.secondary">
@@ -169,12 +209,34 @@ export const getRequestsColumns = () => [
   {
     field: "createdAt",
     headerName: "تاريخ الإنشاء",
-    width: 165,
+    width: 155,
     sortable: true,
     renderCell: ({ value }) => (
       <Typography variant="caption" color="text.muted">
         {formatDateTime(value)}
       </Typography>
+    ),
+  },
+  {
+    field: "actions",
+    headerName: "التفاصيل",
+    width: 90,
+    align: "center",
+    headerAlign: "center",
+    sortable: false,
+    renderCell: ({ row }) => (
+      <Tooltip title="عرض التفاصيل والتاريخ">
+        <IconButton
+          size="small"
+          color="primary"
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpenDetails?.(row);
+          }}
+        >
+          <HistoryOutlinedIcon fontSize="small" />
+        </IconButton>
+      </Tooltip>
     ),
   },
 ];

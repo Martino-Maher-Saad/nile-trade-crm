@@ -1,42 +1,118 @@
 import { useCallback, useMemo, useState } from "react";
-import { Box, IconButton, Stack, Tooltip, Typography } from "@mui/material";
-import RefreshIcon from "@mui/icons-material/Refresh";
+import { Box } from "@mui/material";
+import { useQueryClient } from "@tanstack/react-query";
+import { useSearchParams } from "react-router-dom";
 import { useAuth } from "../../../auth/context/AuthContext";
 import { useRequests } from "../../hooks/useRequests";
+import { useRequestMutations } from "../../hooks/useRequestMutations";
 import RequestsTable from "../components/RequestsTable";
-
-const MANAGER_ROLES = ["admin", "director", "sales_manager"];
+import RequestsFilterBar from "../components/RequestsFilterBar";
+import RequestsBulkBar from "../components/RequestsBulkBar";
+import AddRequestDialog from "../components/AddRequestDialog";
+import RequestDetailsDrawer from "../components/RequestDetailsDrawer";
 
 const SORT_FIELD_MAP = {
   lastActivityAt: "last_activity_at",
   createdAt: "created_at",
 };
 
-export default function RequestsPage() {
-  const { user } = useAuth();
-  const isManager = MANAGER_ROLES.includes(user?.roleCode);
+const SEARCH_MODE_LABELS = {
+  phone: "رقم العميل",
+  leadName: "اسم العميل",
+  orgName: "اسم المؤسسة",
+};
 
+const INITIAL_FILTERS = {
+  leadPhone: "",
+  requestTypeId: "",
+  stageId: "",
+  governorateId: "",
+  centerId: "",
+  organization: null,
+  assignedTo: "",
+};
+
+export default function RequestsPage() {
+  const { can } = useAuth();
+  const queryClient = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const searchQuery = searchParams.get("q") || "";
+  const searchMode = searchParams.get("mode") || "phone";
+
+  const canViewAll = can("requests.view_all");
+  const canCreate = can("requests.create");
+  const canTransfer = can("requests.transfer");
+  const canDelete = can("requests.delete");
+  const canSelectRows = canTransfer || canDelete;
+
+  const [filterState, setFilterState] = useState(INITIAL_FILTERS);
   const [paginationModel, setPaginationModel] = useState({
     page: 0,
     pageSize: 25,
   });
-
   const [sortModel, setSortModel] = useState([
     { field: "lastActivityAt", sort: "desc" },
   ]);
 
-  const activeSort = sortModel[0];
-  const filters = useMemo(
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [addOpen, setAddOpen] = useState(false);
+  const [activeRequest, setActiveRequest] = useState(null);
+
+  const activeSort = sortModel[0] || { field: "lastActivityAt", sort: "desc" };
+  const sortValue = `${activeSort.field}:${activeSort.sort}`;
+
+  const queryFilters = useMemo(
     () => ({
       page: paginationModel.page,
       pageSize: paginationModel.pageSize,
-      sortBy: SORT_FIELD_MAP[activeSort?.field] || "last_activity_at",
-      sortDir: activeSort?.sort || "desc",
+      sortBy: SORT_FIELD_MAP[activeSort.field] || "last_activity_at",
+      sortDir: activeSort.sort || "desc",
+      leadPhone: filterState.leadPhone || null,
+      requestTypeId: filterState.requestTypeId
+        ? Number(filterState.requestTypeId)
+        : null,
+      stageId: filterState.stageId ? Number(filterState.stageId) : null,
+      governorateId: filterState.governorateId
+        ? Number(filterState.governorateId)
+        : null,
+      centerId: filterState.centerId ? Number(filterState.centerId) : null,
+      organizationId: filterState.organization?.id || null,
+      assignedTo: filterState.assignedTo || null,
+      searchQuery: searchQuery || null,
+      searchMode: searchQuery ? searchMode : null,
+      isGlobalSearch: Boolean(searchQuery),
     }),
-    [paginationModel, activeSort],
+    [paginationModel, activeSort, filterState, searchQuery, searchMode],
   );
 
-  const { data, isLoading, isFetching, refetch } = useRequests(filters);
+  const { data, isLoading, isFetching } = useRequests(queryFilters);
+
+  const handleResetAll = useCallback(() => {
+    setFilterState(INITIAL_FILTERS);
+    if (searchQuery) setSearchParams({});
+    setPaginationModel((prev) => ({ ...prev, page: 0 }));
+    setSortModel([{ field: "lastActivityAt", sort: "desc" }]);
+    setSelectedIds([]);
+  }, [searchQuery, setSearchParams]);
+
+  const {
+    createMutation,
+    updateMutation,
+    transferMutation,
+    cloneMutation,
+    deleteMutation,
+  } = useRequestMutations({ onResetToDefault: handleResetAll });
+
+  const handleFilterChange = useCallback((key, value) => {
+    setFilterState((prev) => {
+      const next = { ...prev, [key]: value };
+      if (key === "requestTypeId") next.stageId = "";
+      if (key === "governorateId") next.centerId = "";
+      return next;
+    });
+    setPaginationModel((prev) => ({ ...prev, page: 0 }));
+  }, []);
 
   const handleSortModelChange = useCallback((nextModel) => {
     setSortModel(
@@ -45,37 +121,57 @@ export default function RequestsPage() {
     setPaginationModel((prev) => ({ ...prev, page: 0 }));
   }, []);
 
+  const handleSortSelectChange = useCallback((val) => {
+    const [field, sort] = val.split(":");
+    setSortModel([{ field, sort }]);
+    setPaginationModel((prev) => ({ ...prev, page: 0 }));
+  }, []);
+
+  const handleRefresh = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: ["requests", "list"] });
+  }, [queryClient]);
+
+  const bulkBusy =
+    transferMutation.isPending ||
+    cloneMutation.isPending ||
+    deleteMutation.isPending;
+
   return (
     <Box
       sx={{
         height: "100%",
         display: "flex",
         flexDirection: "column",
-        gap: 2,
+        gap: 1.5,
       }}
     >
-      {/* عنوان الصفحة (سنضيف الفلاتر والأزرار فوق الجدول في الخطوات القادمة) */}
-      <Stack
-        direction="row"
-        sx={{ alignItems: "center", justifyContent: "space-between" }}
-      >
-        <Box>
-          <Typography variant="h4">سجل الطلبات</Typography>
-          <Typography variant="body2" color="text.secondary">
-            إجمالي الطلبات: {data?.totalCount ?? 0}
-          </Typography>
-        </Box>
+      <RequestsFilterBar
+        filters={filterState}
+        onFilterChange={handleFilterChange}
+        onReset={handleResetAll}
+        sortValue={sortValue}
+        onSortChange={handleSortSelectChange}
+        canViewAll={canViewAll}
+        canCreate={canCreate}
+        onOpenAdd={() => setAddOpen(true)}
+        onRefresh={handleRefresh}
+        isFetching={isFetching}
+        totalCount={data?.totalCount ?? 0}
+        searchQuery={searchQuery}
+        searchModeLabel={SEARCH_MODE_LABELS[searchMode] || "بحث"}
+        onClearGlobalSearch={() => setSearchParams({})}
+      />
 
-        <Tooltip title="تحديث البيانات">
-          <span>
-            <IconButton onClick={() => refetch()} disabled={isFetching}>
-              <RefreshIcon />
-            </IconButton>
-          </span>
-        </Tooltip>
-      </Stack>
+      <RequestsBulkBar
+        selectedIds={selectedIds}
+        canTransfer={canTransfer}
+        canDelete={canDelete}
+        onTransfer={transferMutation.mutateAsync}
+        onClone={cloneMutation.mutateAsync}
+        onDelete={deleteMutation.mutateAsync}
+        busy={bulkBusy}
+      />
 
-      {/* جدول الطلبات الاحترافي */}
       <RequestsTable
         rows={data?.items ?? []}
         rowCount={data?.totalCount ?? 0}
@@ -84,7 +180,23 @@ export default function RequestsPage() {
         onPaginationModelChange={setPaginationModel}
         sortModel={sortModel}
         onSortModelChange={handleSortModelChange}
-        isManager={isManager}
+        canSelectRows={canSelectRows}
+        onSelectedIdsChange={setSelectedIds}
+        onOpenDetails={setActiveRequest}
+      />
+
+      <AddRequestDialog
+        open={addOpen}
+        onClose={() => setAddOpen(false)}
+        onSubmit={createMutation.mutateAsync}
+        submitting={createMutation.isPending}
+      />
+
+      <RequestDetailsDrawer
+        request={activeRequest}
+        onClose={() => setActiveRequest(null)}
+        onSave={updateMutation.mutateAsync}
+        saving={updateMutation.isPending}
       />
     </Box>
   );

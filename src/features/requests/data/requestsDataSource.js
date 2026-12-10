@@ -11,7 +11,9 @@ export const fetchRequests = async ({
   governorateId = null,
   centerId = null,
   leadPhone = null,
+  leadPhones = null,
   organizationId = null,
+  organizationIds = null,
 } = {}) => {
   const from = page * pageSize;
   const to = from + pageSize - 1;
@@ -46,8 +48,10 @@ export const fetchRequests = async ({
   if (stageId) query = query.eq("stage_id", stageId);
   if (governorateId) query = query.eq("governorate_id", governorateId);
   if (centerId) query = query.eq("center_id", centerId);
-  if (leadPhone) query = query.eq("lead_phone", leadPhone);
+  if (leadPhone) query = query.ilike("lead_phone", `%${leadPhone}%`);
+  if (leadPhones) query = query.in("lead_phone", leadPhones);
   if (organizationId) query = query.eq("organization_id", organizationId);
+  if (organizationIds) query = query.in("organization_id", organizationIds);
 
   query = query.order(sortBy, { ascending: sortDir === "asc" }).range(from, to);
 
@@ -58,4 +62,93 @@ export const fetchRequests = async ({
     rows: data ?? [],
     totalCount: count ?? 0,
   };
+};
+
+export const fetchLeadByPhone = async (phone) => {
+  const { data, error } = await supabase
+    .from("leads")
+    .select("primary_phone, full_name, role_in_org")
+    .eq("primary_phone", phone)
+    .maybeSingle();
+
+  if (error) throw error;
+  return data;
+};
+
+export const searchOrganizations = async ({
+  normalizedQuery = "",
+  governorateId = null,
+  centerId = null,
+} = {}) => {
+  if (!normalizedQuery && !governorateId && !centerId) {
+    return [];
+  }
+
+  let query = supabase
+    .from("organizations")
+    .select("id, name, governorate_id, center_id");
+
+  if (governorateId) query = query.eq("governorate_id", governorateId);
+  if (centerId) query = query.eq("center_id", centerId);
+  if (normalizedQuery) {
+    query = query.ilike("normalized_name", `%${normalizedQuery}%`);
+  }
+
+  const { data, error } = await query.order("name").limit(25);
+  if (error) throw error;
+  return data ?? [];
+};
+
+export const searchLeadPhonesByName = async (normalizedQuery) => {
+  if (!normalizedQuery) return [];
+  const { data, error } = await supabase
+    .from("leads")
+    .select("primary_phone")
+    .ilike("normalized_name", `%${normalizedQuery}%`)
+    .limit(50);
+
+  if (error) throw error;
+  return (data ?? []).map((l) => l.primary_phone);
+};
+
+export const createRequestRpc = async (params) => {
+  const { data, error } = await supabase.rpc(
+    "create_request_with_lead",
+    params,
+  );
+  if (error) throw error;
+  return data;
+};
+
+export const updateRequestRpc = async (params) => {
+  const { data, error } = await supabase.rpc("update_request_and_log", params);
+  if (error) throw error;
+  return data;
+};
+
+export const transferRequestsRpc = async (requestIds, targetUserId) => {
+  const { data, error } = await supabase.rpc("transfer_requests", {
+    p_request_ids: requestIds,
+    p_target_user_id: targetUserId,
+  });
+  if (error) throw error;
+  return data;
+};
+
+export const cloneRequestsRpc = async (requestIds, targetUserId) => {
+  const { data, error } = await supabase.rpc("clone_requests", {
+    p_request_ids: requestIds,
+    p_target_user_id: targetUserId,
+  });
+  if (error) throw error;
+  return data;
+};
+
+export const deleteRequestsByIds = async (requestIds) => {
+  const { error } = await supabase
+    .from("requests")
+    .delete()
+    .in("id", requestIds);
+
+  if (error) throw error;
 };

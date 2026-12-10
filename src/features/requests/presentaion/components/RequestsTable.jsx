@@ -13,10 +13,30 @@ const RequestsTable = memo(function RequestsTable({
   onPaginationModelChange,
   sortModel,
   onSortModelChange,
-  isManager = false,
-  onRowClick,
+  canSelectRows = false,
+  onSelectedIdsChange,
+  onOpenDetails,
 }) {
-  const columns = useMemo(() => getRequestsColumns(), []);
+  const columns = useMemo(
+    () => getRequestsColumns({ onOpenDetails }),
+    [onOpenDetails],
+  );
+
+  const handleSelectionChange = (model) => {
+    if (!onSelectedIdsChange) return;
+    if (Array.isArray(model)) {
+      onSelectedIdsChange(model);
+      return;
+    }
+    if (model?.type === "exclude") {
+      const excluded = model.ids ?? new Set();
+      onSelectedIdsChange(
+        rows.map((r) => r.id).filter((id) => !excluded.has(id)),
+      );
+      return;
+    }
+    onSelectedIdsChange(Array.from(model?.ids ?? []));
+  };
 
   return (
     <Paper
@@ -44,12 +64,13 @@ const RequestsTable = memo(function RequestsTable({
         sortModel={sortModel}
         onSortModelChange={onSortModelChange}
         pageSizeOptions={PAGE_SIZE_OPTIONS}
-        checkboxSelection={isManager}
+        checkboxSelection={canSelectRows}
+        onRowSelectionModelChange={handleSelectionChange}
         disableRowSelectionOnClick
         disableColumnFilter
         disableColumnMenu
-        rowHeight={60}
-        onRowClick={onRowClick ? (params) => onRowClick(params.row) : undefined}
+        rowHeight={54}
+        onRowClick={onOpenDetails ? (params) => onOpenDetails(params.row) : undefined}
         localeText={{
           noRowsLabel: "لا توجد طلبات مطابقة للعرض",
           MuiTablePagination: {
@@ -77,7 +98,7 @@ const RequestsTable = memo(function RequestsTable({
             borderColor: "divider",
           },
           "& .MuiDataGrid-row": {
-            cursor: onRowClick ? "pointer" : "default",
+            cursor: onOpenDetails ? "pointer" : "default",
             "&:hover": {
               bgcolor: "primary.light",
             },

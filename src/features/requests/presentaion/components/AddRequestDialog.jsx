@@ -1,0 +1,403 @@
+import { memo, useMemo, useState } from "react";
+import {
+  Alert,
+  Box,
+  Button,
+  CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Divider,
+  MenuItem,
+  Stack,
+  TextField,
+  Typography,
+} from "@mui/material";
+import SearchIcon from "@mui/icons-material/Search";
+import { useLookups } from "../../../../shared/lookups/useLookups";
+import { useAuth } from "../../../auth/context/AuthContext";
+import { checkLeadByPhone } from "../../data/requestsRepo";
+import OrganizationAutocomplete from "./OrganizationAutocomplete";
+
+const INITIAL_FORM = {
+  leadPhone: "",
+  leadName: "",
+  roleInOrg: "",
+  requestTypeId: "",
+  stageId: "",
+  governorateId: "",
+  centerId: "",
+  organization: null,
+  address: "",
+  locationUrl: "",
+  primaryRequest: "",
+  secondaryRequest: "",
+  assignedTo: "",
+};
+
+const AddRequestDialog = memo(function AddRequestDialog({
+  open,
+  onClose,
+  onSubmit,
+  submitting = false,
+}) {
+  const { user, can } = useAuth();
+  const { data: lookups } = useLookups();
+  const canAssignOthers = can("requests.transfer");
+
+  const [form, setForm] = useState(INITIAL_FORM);
+  const [leadStatus, setLeadStatus] = useState("idle"); // idle | checking | existing | new
+  const [error, setError] = useState("");
+
+  const stagesForType = useMemo(() => {
+    if (!form.requestTypeId) return [];
+    return (lookups?.requestStages ?? []).filter(
+      (s) => s.request_type_id === Number(form.requestTypeId),
+    );
+  }, [lookups?.requestStages, form.requestTypeId]);
+
+  const centersForGov = useMemo(() => {
+    if (!form.governorateId) return [];
+    return (lookups?.centers ?? []).filter(
+      (c) => c.governorate_id === Number(form.governorateId),
+    );
+  }, [lookups?.centers, form.governorateId]);
+
+  const handleClose = () => {
+    setForm(INITIAL_FORM);
+    setLeadStatus("idle");
+    setError("");
+    onClose();
+  };
+
+  const handleCheckPhone = async () => {
+    const cleanPhone = form.leadPhone.trim();
+    if (!cleanPhone) return;
+
+    setError("");
+    setLeadStatus("checking");
+    try {
+      const existing = await checkLeadByPhone(cleanPhone);
+      if (existing) {
+        setLeadStatus("existing");
+        setForm((prev) => ({
+          ...prev,
+          leadName: existing.full_name || "",
+          roleInOrg: existing.role_in_org || "",
+        }));
+      } else {
+        setLeadStatus("new");
+        setForm((prev) => ({ ...prev, leadName: "", roleInOrg: "" }));
+      }
+    } catch (err) {
+      setLeadStatus("idle");
+      setError(err.message || "تعذر فحص رقم العميل");
+    }
+  };
+
+  const handleChange = (key, value) => {
+    setForm((prev) => {
+      const next = { ...prev, [key]: value };
+      if (key === "leadPhone") {
+        setLeadStatus("idle");
+      }
+      if (key === "requestTypeId") {
+        const firstStage = (lookups?.requestStages ?? []).find(
+          (s) => s.request_type_id === Number(value),
+        );
+        next.stageId = firstStage ? String(firstStage.id) : "";
+      }
+      if (key === "governorateId") {
+        next.centerId = "";
+      }
+      return next;
+    });
+  };
+
+  const handleFormSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+
+    if (!form.leadPhone.trim()) return setError("رقم تليفون العميل مطلوب");
+    if (leadStatus === "idle") {
+      await handleCheckPhone();
+      return;
+    }
+    if (leadStatus === "new" && !form.leadName.trim()) {
+      return setError("اسم العميل مطلوب للعميل الجديد");
+    }
+    if (!form.requestTypeId || !form.stageId) {
+      return setError("نوع الطلب والمرحلة مطلوبان");
+    }
+    if (!form.governorateId || !form.centerId) {
+      return setError("المحافظة والمركز مطلوبان");
+    }
+    if (!form.primaryRequest.trim()) {
+      return setError("الطلب الرئيسي مطلوب");
+    }
+
+    try {
+      await onSubmit({
+        leadPhone: form.leadPhone.trim(),
+        leadName: leadStatus === "new" ? form.leadName.trim() : null,
+        roleInOrg: leadStatus === "new" ? form.roleInOrg.trim() : null,
+        requestTypeId: Number(form.requestTypeId),
+        stageId: Number(form.stageId),
+        governorateId: Number(form.governorateId),
+        centerId: Number(form.centerId),
+        organizationId: form.organization?.id || null,
+        address: form.address.trim() || null,
+        locationUrl: form.locationUrl.trim() || null,
+        primaryRequest: form.primaryRequest.trim(),
+        secondaryRequest: form.secondaryRequest.trim() || null,
+        assignedTo: canAssignOthers
+          ? form.assignedTo || user?.id
+          : user?.id,
+      });
+      handleClose();
+    } catch (err) {
+      setError(err.message || "حدث خطأ أثناء حفظ الطلب");
+    }
+  };
+
+  return (
+    <Dialog open={open} onClose={handleClose} maxWidth="md" fullWidth>
+      <DialogTitle fontWeight={700}>إضافة طلب جديد</DialogTitle>
+
+      <Box component="form" onSubmit={handleFormSubmit}>
+        <DialogContent dividers>
+          <Stack spacing={2.5}>
+            {error && <Alert severity="error">{error}</Alert>}
+
+            {/* 1. بيانات العميل */}
+            <Box>
+              <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1 }}>
+                1. بيانات العميل
+              </Typography>
+              <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
+                <TextField
+                  fullWidth
+                  size="small"
+                  label="رقم تليفون العميل *"
+                  placeholder="01xxxxxxxxx"
+                  value={form.leadPhone}
+                  onChange={(e) => handleChange("leadPhone", e.target.value)}
+                  onBlur={() => {
+                    if (form.leadPhone.trim() && leadStatus === "idle") {
+                      handleCheckPhone();
+                    }
+                  }}
+                />
+                <Button
+                  variant="outlined"
+                  onClick={handleCheckPhone}
+                  disabled={!form.leadPhone.trim() || leadStatus === "checking"}
+                  startIcon={
+                    leadStatus === "checking" ? (
+                      <CircularProgress size={16} />
+                    ) : (
+                      <SearchIcon />
+                    )
+                  }
+                  sx={{ minWidth: 150, height: 40 }}
+                >
+                  فحص الرقم
+                </Button>
+              </Stack>
+
+              {leadStatus === "existing" && (
+                <Alert severity="success" sx={{ mt: 1.5 }}>
+                  العميل مسجل مسبقاً — بياناته للعرض فقط ولا يمكن تعديلها من هنا.
+                </Alert>
+              )}
+              {leadStatus === "new" && (
+                <Alert severity="info" sx={{ mt: 1.5 }}>
+                  عميل جديد — يرجى إدخال اسمه (والوظيفة اختيارية).
+                </Alert>
+              )}
+
+              {(leadStatus === "existing" || leadStatus === "new") && (
+                <Stack
+                  direction={{ xs: "column", sm: "row" }}
+                  spacing={1.5}
+                  sx={{ mt: 1.5 }}
+                >
+                  <TextField
+                    fullWidth
+                    size="small"
+                    label="اسم العميل *"
+                    value={form.leadName}
+                    disabled={leadStatus === "existing"}
+                    onChange={(e) => handleChange("leadName", e.target.value)}
+                  />
+                  <TextField
+                    fullWidth
+                    size="small"
+                    label="الوظيفة / الدور في المؤسسة (اختياري)"
+                    value={form.roleInOrg}
+                    disabled={leadStatus === "existing"}
+                    onChange={(e) => handleChange("roleInOrg", e.target.value)}
+                  />
+                </Stack>
+              )}
+            </Box>
+
+            <Divider />
+
+            {/* 2. تفاصيل الطلب والموقع */}
+            <Box>
+              <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1.5 }}>
+                2. تفاصيل الطلب والموقع
+              </Typography>
+
+              <Box
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)" },
+                  gap: 1.5,
+                }}
+              >
+                <TextField
+                  select
+                  fullWidth
+                  size="small"
+                  label="نوع الطلب *"
+                  value={form.requestTypeId}
+                  onChange={(e) => handleChange("requestTypeId", e.target.value)}
+                >
+                  {(lookups?.requestTypes ?? []).map((t) => (
+                    <MenuItem key={t.id} value={t.id}>
+                      {t.name_ar}
+                    </MenuItem>
+                  ))}
+                </TextField>
+
+                <TextField
+                  select
+                  fullWidth
+                  size="small"
+                  label="المرحلة *"
+                  value={form.stageId}
+                  disabled={!form.requestTypeId}
+                  onChange={(e) => handleChange("stageId", e.target.value)}
+                >
+                  {stagesForType.map((s) => (
+                    <MenuItem key={s.id} value={s.id}>
+                      {s.name_ar}
+                    </MenuItem>
+                  ))}
+                </TextField>
+
+                <TextField
+                  select
+                  fullWidth
+                  size="small"
+                  label="المحافظة *"
+                  value={form.governorateId}
+                  onChange={(e) => handleChange("governorateId", e.target.value)}
+                >
+                  {(lookups?.governorates ?? []).map((g) => (
+                    <MenuItem key={g.id} value={g.id}>
+                      {g.name_ar}
+                    </MenuItem>
+                  ))}
+                </TextField>
+
+                <TextField
+                  select
+                  fullWidth
+                  size="small"
+                  label="المركز *"
+                  value={form.centerId}
+                  disabled={!form.governorateId}
+                  onChange={(e) => handleChange("centerId", e.target.value)}
+                >
+                  {centersForGov.map((c) => (
+                    <MenuItem key={c.id} value={c.id}>
+                      {c.name_ar}
+                    </MenuItem>
+                  ))}
+                </TextField>
+
+                <OrganizationAutocomplete
+                  label="المؤسسة (اختياري)"
+                  value={form.organization}
+                  onChange={(org) => handleChange("organization", org)}
+                />
+
+                {canAssignOthers && (
+                  <TextField
+                    select
+                    fullWidth
+                    size="small"
+                    label="الموظف المسؤول"
+                    value={form.assignedTo || user?.id || ""}
+                    onChange={(e) => handleChange("assignedTo", e.target.value)}
+                  >
+                    {(lookups?.employees ?? []).map((emp) => (
+                      <MenuItem key={emp.id} value={emp.id}>
+                        {emp.full_name}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                )}
+
+                <TextField
+                  fullWidth
+                  size="small"
+                  label="العنوان بالتفصيل (اختياري)"
+                  value={form.address}
+                  onChange={(e) => handleChange("address", e.target.value)}
+                />
+
+                <TextField
+                  fullWidth
+                  size="small"
+                  label="لينك اللوكيشن (اختياري)"
+                  placeholder="https://maps.google.com/..."
+                  value={form.locationUrl}
+                  onChange={(e) => handleChange("locationUrl", e.target.value)}
+                />
+              </Box>
+
+              <Stack spacing={1.5} sx={{ mt: 1.5 }}>
+                <TextField
+                  fullWidth
+                  size="small"
+                  multiline
+                  minRows={2}
+                  label="الطلب الرئيسي *"
+                  value={form.primaryRequest}
+                  onChange={(e) => handleChange("primaryRequest", e.target.value)}
+                />
+                <TextField
+                  fullWidth
+                  size="small"
+                  multiline
+                  minRows={2}
+                  label="الطلب الفرعي / تفاصيل إضافية (اختياري)"
+                  value={form.secondaryRequest}
+                  onChange={(e) =>
+                    handleChange("secondaryRequest", e.target.value)
+                  }
+                />
+              </Stack>
+            </Box>
+          </Stack>
+        </DialogContent>
+
+        <DialogActions sx={{ px: 3, py: 1.5 }}>
+          <Button onClick={handleClose} color="inherit" disabled={submitting}>
+            إلغاء
+          </Button>
+          <Button type="submit" variant="contained" disabled={submitting}>
+            {submitting ? "جاري الحفظ..." : "حفظ الطلب"}
+          </Button>
+        </DialogActions>
+      </Box>
+    </Dialog>
+  );
+});
+
+export default AddRequestDialog;

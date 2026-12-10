@@ -1,36 +1,68 @@
-import { memo, useState } from 'react';
+import { memo, useEffect, useState } from "react";
 import {
   Box,
-  Button,
   IconButton,
   InputBase,
   ToggleButton,
   ToggleButtonGroup,
+  Tooltip,
   Typography,
-} from '@mui/material';
-import MenuIcon from '@mui/icons-material/Menu';
-import SearchIcon from '@mui/icons-material/Search';
-import LanguageIcon from '@mui/icons-material/Language';
-import { useTranslation } from 'react-i18next';
-import StatusChip from './StatusChip';
-import { useAuth } from '../../features/auth/context/AuthContext';
+} from "@mui/material";
+import MenuIcon from "@mui/icons-material/Menu";
+import SearchIcon from "@mui/icons-material/Search";
+import CloseIcon from "@mui/icons-material/Close";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
-const Topbar = memo(function Topbar({ drawerOpen, onOpenDrawer, onSearch }) {
-  const { t, i18n } = useTranslation();
-  const { user, switchRole } = useAuth();
+const PAGE_TITLES = {
+  "/dashboard": "لوحة التحكم التنفيذية",
+  "/requests": "سجل الطلبات",
+  "/leads": "العملاء (Leads)",
+  "/organizations": "المؤسسات والمصانع",
+  "/daily-reports": "التقرير اليومي",
+  "/catalog": "كتالوج الماكينات",
+  "/settings": "إعدادات النظام",
+};
 
-  // حالة البحث معزولة هنا عشان ما تعملش Re-render لباقي الصفحة أثناء الكتابة
-  const [searchMode, setSearchMode] = useState('phone');
-  const [searchText, setSearchText] = useState('');
+const PLACEHOLDERS = {
+  phone: "بحث عام برقم العميل (Enter)...",
+  leadName: "بحث عام باسم العميل (Enter)...",
+  orgName: "بحث عام باسم المؤسسة (Enter)...",
+};
 
-  const toggleLang = () => {
-    i18n.changeLanguage(i18n.language === 'ar' ? 'en' : 'ar');
+const Topbar = memo(function Topbar({ drawerOpen, onOpenDrawer }) {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [searchParams] = useSearchParams();
+
+  const [searchMode, setSearchMode] = useState(
+    searchParams.get("mode") || "phone",
+  );
+  const [searchText, setSearchText] = useState(searchParams.get("q") || "");
+
+  useEffect(() => {
+    setSearchText(searchParams.get("q") || "");
+    if (searchParams.get("mode")) {
+      setSearchMode(searchParams.get("mode"));
+    }
+  }, [searchParams]);
+
+  const pageTitle = PAGE_TITLES[pathname] || "Nile Trade CRM";
+
+  const submitSearch = (e) => {
+    e?.preventDefault();
+    const trimmed = searchText.trim();
+    if (!trimmed) {
+      navigate("/requests");
+      return;
+    }
+    navigate(
+      `/requests?mode=${encodeURIComponent(searchMode)}&q=${encodeURIComponent(trimmed)}`,
+    );
   };
 
-  const handleSearchChange = (e) => {
-    const val = e.target.value;
-    setSearchText(val);
-    onSearch?.({ mode: searchMode, query: val });
+  const handleClear = () => {
+    setSearchText("");
+    navigate("/requests");
   };
 
   return (
@@ -39,120 +71,96 @@ const Topbar = memo(function Topbar({ drawerOpen, onOpenDrawer, onSearch }) {
       sx={{
         height: 64,
         px: 2.5,
-        bgcolor: 'background.paper',
+        bgcolor: "background.paper",
         borderBottom: 1,
-        borderColor: 'divider',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
+        borderColor: "divider",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
         gap: 2,
         flexShrink: 0,
       }}
     >
-      {/* يمين التوب بار: زرار فتح الدراور + شريط البحث المقسّم */}
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexGrow: 1, maxWidth: 680 }}>
+      {/* يمين التوب بار: زرار الدراور + عنوان الصفحة الحالية */}
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, flexShrink: 0 }}>
         {!drawerOpen && (
-          <IconButton onClick={onOpenDrawer} size="small" sx={{ border: 1, borderColor: 'divider', borderRadius: 2 }}>
+          <IconButton
+            onClick={onOpenDrawer}
+            size="small"
+            sx={{ border: 1, borderColor: "divider", borderRadius: 2 }}
+          >
             <MenuIcon fontSize="small" />
           </IconButton>
         )}
-
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            flexGrow: 1,
-            bgcolor: 'background.subtle',
-            border: 1,
-            borderColor: 'divider',
-            borderRadius: 99,
-            px: 1.5,
-            py: 0.5,
-            gap: 1,
-          }}
-        >
-          <SearchIcon fontSize="small" sx={{ color: 'text.muted' }} />
-
-          <InputBase
-            value={searchText}
-            onChange={handleSearchChange}
-            placeholder={t('topbar.searchPlaceholder')}
-            sx={{ flexGrow: 1, fontSize: '0.85rem' }}
-          />
-
-          <ToggleButtonGroup
-            value={searchMode}
-            exclusive
-            onChange={(_, next) => next && setSearchMode(next)}
-            size="small"
-            sx={{
-              '& .MuiToggleButton-root': {
-                border: 0,
-                borderRadius: 99,
-                px: 1.25,
-                py: 0.35,
-                fontSize: '0.75rem',
-                color: 'text.secondary',
-                '&.Mui-selected': {
-                  bgcolor: 'primary.main',
-                  color: 'background.paper',
-                  '&:hover': { bgcolor: 'primary.dark' },
-                },
-              },
-            }}
-          >
-            <ToggleButton value="phone">{t('topbar.searchByPhone')}</ToggleButton>
-            <ToggleButton value="org">{t('topbar.searchByOrg')}</ToggleButton>
-            <ToggleButton value="code">{t('topbar.searchByCode')}</ToggleButton>
-          </ToggleButtonGroup>
-        </Box>
+        <Typography variant="h6" fontWeight={700} noWrap>
+          {pageTitle}
+        </Typography>
       </Box>
 
-      {/* يسار التوب بار: حالة الاتصال + تبديل الدور للتجربة + زرار اللغة */}
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexShrink: 0 }}>
-        <StatusChip label={t('topbar.connectedLive')} tone="success" dot />
+      {/* يسار التوب بار: البحث العام على كل طلبات الشركة */}
+      <Box
+        component="form"
+        onSubmit={submitSearch}
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          flexGrow: 1,
+          maxWidth: 620,
+          bgcolor: "background.subtle",
+          border: 1,
+          borderColor: "divider",
+          borderRadius: 99,
+          px: 1.5,
+          py: 0.4,
+          gap: 1,
+        }}
+      >
+        <Tooltip title="بحث عام في كل طلبات الشركة (Enter)">
+          <IconButton type="submit" size="small" sx={{ p: 0.5 }}>
+            <SearchIcon fontSize="small" sx={{ color: "text.muted" }} />
+          </IconButton>
+        </Tooltip>
+
+        <InputBase
+          value={searchText}
+          onChange={(e) => setSearchText(e.target.value)}
+          placeholder={PLACEHOLDERS[searchMode]}
+          sx={{ flexGrow: 1, fontSize: "0.85rem" }}
+        />
+
+        {searchText && (
+          <Tooltip title="مسح البحث">
+            <IconButton size="small" onClick={handleClear} sx={{ p: 0.4 }}>
+              <CloseIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
+        )}
 
         <ToggleButtonGroup
-          value={user?.role || 'sales_manager'}
+          value={searchMode}
           exclusive
-          onChange={(_, next) => next && switchRole(next)}
+          onChange={(_, next) => next && setSearchMode(next)}
           size="small"
           sx={{
-            display: { xs: 'none', lg: 'inline-flex' },
-            bgcolor: 'background.subtle',
-            borderRadius: 2,
-            p: 0.35,
-            '& .MuiToggleButton-root': {
+            "& .MuiToggleButton-root": {
               border: 0,
-              borderRadius: 1.5,
+              borderRadius: 99,
               px: 1.25,
               py: 0.35,
-              fontSize: '0.75rem',
-              color: 'text.secondary',
-              '&.Mui-selected': {
-                bgcolor: 'background.paper',
-                color: 'primary.main',
-                fontWeight: 600,
+              fontSize: "0.75rem",
+              color: "text.secondary",
+              "&.Mui-selected": {
+                bgcolor: "primary.main",
+                color: "background.paper",
+                "&:hover": { bgcolor: "primary.dark" },
               },
             },
           }}
         >
-          <ToggleButton value="admin">{t('topbar.roles.admin')}</ToggleButton>
-          <ToggleButton value="sales_manager">{t('topbar.roles.sales_manager')}</ToggleButton>
-          <ToggleButton value="sales">{t('topbar.roles.sales')}</ToggleButton>
+          <ToggleButton value="phone">رقم العميل</ToggleButton>
+          <ToggleButton value="leadName">اسم العميل</ToggleButton>
+          <ToggleButton value="orgName">اسم المؤسسة</ToggleButton>
         </ToggleButtonGroup>
-
-        <Button
-          onClick={toggleLang}
-          variant="outlined"
-          size="small"
-          startIcon={<LanguageIcon fontSize="small" />}
-          sx={{ borderColor: 'divider', color: 'text.primary', minWidth: 68 }}
-        >
-          <Typography variant="caption" fontWeight={600}>
-            {t('common.langSwitch')}
-          </Typography>
-        </Button>
       </Box>
     </Box>
   );

@@ -39,6 +39,8 @@ export default function RequestsPage() {
 
   const searchQuery = searchParams.get("q") || "";
   const searchMode = searchParams.get("mode") || "phone";
+  const urlOrgId = searchParams.get("orgId");
+  const urlOrgName = searchParams.get("orgName");
 
   const canViewAll = can("requests.view_all");
   const canCreate = can("requests.create");
@@ -62,6 +64,10 @@ export default function RequestsPage() {
   const activeSort = sortModel[0] || { field: "lastActivityAt", sort: "desc" };
   const sortValue = `${activeSort.field}:${activeSort.sort}`;
 
+  const activeOrg =
+    filterState.organization ||
+    (urlOrgId ? { id: Number(urlOrgId), name: urlOrgName || `#${urlOrgId}` } : null);
+
   const queryFilters = useMemo(
     () => ({
       page: paginationModel.page,
@@ -77,24 +83,24 @@ export default function RequestsPage() {
         ? Number(filterState.governorateId)
         : null,
       centerId: filterState.centerId ? Number(filterState.centerId) : null,
-      organizationId: filterState.organization?.id || null,
+      organizationId: activeOrg?.id || null,
       assignedTo: filterState.assignedTo || null,
       searchQuery: searchQuery || null,
       searchMode: searchQuery ? searchMode : null,
       isGlobalSearch: Boolean(searchQuery),
     }),
-    [paginationModel, activeSort, filterState, searchQuery, searchMode],
+    [paginationModel, activeSort, filterState, activeOrg, searchQuery, searchMode],
   );
 
   const { data, isLoading, isFetching } = useRequests(queryFilters);
 
   const handleResetAll = useCallback(() => {
     setFilterState(INITIAL_FILTERS);
-    if (searchQuery) setSearchParams({});
+    if (searchQuery || urlOrgId) setSearchParams({});
     setPaginationModel((prev) => ({ ...prev, page: 0 }));
     setSortModel([{ field: "lastActivityAt", sort: "desc" }]);
     setSelectedIds([]);
-  }, [searchQuery, setSearchParams]);
+  }, [searchQuery, urlOrgId, setSearchParams]);
 
   const {
     createMutation,
@@ -104,15 +110,21 @@ export default function RequestsPage() {
     deleteMutation,
   } = useRequestMutations({ onResetToDefault: handleResetAll });
 
-  const handleFilterChange = useCallback((key, value) => {
-    setFilterState((prev) => {
-      const next = { ...prev, [key]: value };
-      if (key === "requestTypeId") next.stageId = "";
-      if (key === "governorateId") next.centerId = "";
-      return next;
-    });
-    setPaginationModel((prev) => ({ ...prev, page: 0 }));
-  }, []);
+  const handleFilterChange = useCallback(
+    (key, value) => {
+      if (key === "organization" && !value && urlOrgId) {
+        setSearchParams({});
+      }
+      setFilterState((prev) => {
+        const next = { ...prev, [key]: value };
+        if (key === "requestTypeId") next.stageId = "";
+        if (key === "governorateId") next.centerId = "";
+        return next;
+      });
+      setPaginationModel((prev) => ({ ...prev, page: 0 }));
+    },
+    [urlOrgId, setSearchParams],
+  );
 
   const handleSortModelChange = useCallback((nextModel) => {
     setSortModel(
@@ -146,7 +158,7 @@ export default function RequestsPage() {
       }}
     >
       <RequestsFilterBar
-        filters={filterState}
+        filters={{ ...filterState, organization: activeOrg }}
         onFilterChange={handleFilterChange}
         onReset={handleResetAll}
         sortValue={sortValue}

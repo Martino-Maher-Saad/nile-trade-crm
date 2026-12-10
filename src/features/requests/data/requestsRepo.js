@@ -9,17 +9,8 @@ import {
   transferRequestsRpc,
   updateRequestRpc,
 } from "./requestsDataSource";
+import { normalizeArabic } from "../../../core/utils/arabicNormalizer";
 import { buildLookupsMaps, mapRequestRow } from "./requestsMapper";
-
-// نفس قواعد normalize_arabic في قاعدة البيانات
-const normalizeArabic = (text = "") =>
-  text
-    .trim()
-    .replace(/[\u064B-\u065F\u0670]/g, "")
-    .replace(/[أإآٱ]/g, "ا")
-    .replace(/ة/g, "ي")
-    .replace(/ى/g, "ه")
-    .replace(/\s+/g, " ");
 
 export const getRequests = async (filters, lookups) => {
   const effectiveFilters = { ...filters };

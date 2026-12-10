@@ -15,7 +15,6 @@ import {
   Typography,
 } from "@mui/material";
 import DashboardOutlinedIcon from "@mui/icons-material/DashboardOutlined";
-import PeopleOutlinedIcon from "@mui/icons-material/PeopleOutlined";
 import BusinessOutlinedIcon from "@mui/icons-material/BusinessOutlined";
 import AssignmentOutlinedIcon from "@mui/icons-material/AssignmentOutlined";
 import EventNoteOutlinedIcon from "@mui/icons-material/EventNoteOutlined";
@@ -49,12 +48,6 @@ const AppDrawer = memo(function AppDrawer({ open, onToggle }) {
         label: t("drawer.requests"),
         icon: <AssignmentOutlinedIcon fontSize="small" />,
         roles: ROUTE_ROLES.requests,
-      },
-      {
-        path: "/leads",
-        label: t("drawer.leads"),
-        icon: <PeopleOutlinedIcon fontSize="small" />,
-        roles: ROUTE_ROLES.leads,
       },
       {
         path: "/organizations",

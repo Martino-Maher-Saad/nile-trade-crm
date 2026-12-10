@@ -4,6 +4,7 @@ import ProtectedRoute from "./ProtectedRoute";
 import Layout from "../shared/layout/Layout";
 import LoginPage from "../features/auth/ui/LoginPage";
 import RequestsPage from "../features/requests/presentaion/pages/RequestsPage";
+import OrganizationsPage from "../features/organizations/presentation/pages/OrganizationsPage";
 import { ROUTE_ROLES } from "./routePermissions";
 
 // صفحة مؤقتة نظيفة للشاشات التي لم تُبنَ بعد
@@ -50,13 +51,6 @@ export default function AppRouter() {
             <Route path="/requests" element={<RequestsPage />} />
           </Route>
 
-          <Route element={<ProtectedRoute allowedRoles={ROUTE_ROLES.leads} />}>
-            <Route
-              path="/leads"
-              element={<ComingSoonPage title="العملاء (Leads)" />}
-            />
-          </Route>
-
           <Route
             element={
               <ProtectedRoute allowedRoles={ROUTE_ROLES.organizations} />
@@ -64,7 +58,7 @@ export default function AppRouter() {
           >
             <Route
               path="/organizations"
-              element={<ComingSoonPage title="المؤسسات والمصانع" />}
+              element={<OrganizationsPage />}
             />
           </Route>
 

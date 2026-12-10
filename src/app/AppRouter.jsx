@@ -5,6 +5,8 @@ import Layout from "../shared/layout/Layout";
 import LoginPage from "../features/auth/ui/LoginPage";
 import RequestsPage from "../features/requests/presentaion/pages/RequestsPage";
 import OrganizationsPage from "../features/organizations/presentation/pages/OrganizationsPage";
+import DailyReportsPage from "../features/daily-reports/presentation/pages/DailyReportsPage";
+import SettingsPage from "../features/settings/presentation/pages/SettingsPage";
 import { ROUTE_ROLES } from "./routePermissions";
 
 // صفحة مؤقتة نظيفة للشاشات التي لم تُبنَ بعد
@@ -67,16 +69,7 @@ export default function AppRouter() {
           >
             <Route
               path="/daily-reports"
-              element={<ComingSoonPage title="التقرير اليومي" />}
-            />
-          </Route>
-
-          <Route
-            element={<ProtectedRoute allowedRoles={ROUTE_ROLES.catalog} />}
-          >
-            <Route
-              path="/catalog"
-              element={<ComingSoonPage title="كتالوج الماكينات (75)" />}
+              element={<DailyReportsPage />}
             />
           </Route>
 
@@ -85,7 +78,7 @@ export default function AppRouter() {
           >
             <Route
               path="/settings"
-              element={<ComingSoonPage title="إعدادات النظام" />}
+              element={<SettingsPage />}
             />
           </Route>
           {/* ⬆️ لحد هنا */}

@@ -1,0 +1,76 @@
+import { supabase } from "../../../core/lib/supabaseClient";
+
+export const fetchDailyReports = async ({
+  page = 0,
+  pageSize = 12,
+  userId = null,
+  reportDate = null,
+} = {}) => {
+  const from = page * pageSize;
+  const to = from + pageSize - 1;
+
+  let query = supabase
+    .from("daily_reports")
+    .select(
+      "report_date, user_id, items, status, is_late, reviewed_by, reviewed_at, created_at",
+      { count: "exact" },
+    );
+
+  if (userId) query = query.eq("user_id", userId);
+  if (reportDate) query = query.eq("report_date", reportDate);
+
+  const { data, error, count } = await query
+    .order("report_date", { ascending: false })
+    .order("created_at", { ascending: false })
+    .range(from, to);
+
+  if (error) throw error;
+
+  return {
+    rows: data ?? [],
+    totalCount: count ?? 0,
+  };
+};
+
+export const checkReportExists = async (userId, reportDate) => {
+  const { data, error } = await supabase
+    .from("daily_reports")
+    .select("report_date")
+    .eq("user_id", userId)
+    .eq("report_date", reportDate)
+    .maybeSingle();
+
+  if (error) throw error;
+  return Boolean(data);
+};
+
+export const insertDailyReport = async (payload) => {
+  const { data, error } = await supabase
+    .from("daily_reports")
+    .insert(payload)
+    .select("report_date, user_id")
+    .single();
+
+  if (error) throw error;
+  return data;
+};
+
+export const updateDailyReportItems = async ({ reportDate, userId, items }) => {
+  const { error } = await supabase
+    .from("daily_reports")
+    .update({ items })
+    .eq("report_date", reportDate)
+    .eq("user_id", userId);
+
+  if (error) throw error;
+};
+
+export const deleteDailyReportByKey = async ({ reportDate, userId }) => {
+  const { error } = await supabase
+    .from("daily_reports")
+    .delete()
+    .eq("report_date", reportDate)
+    .eq("user_id", userId);
+
+  if (error) throw error;
+};

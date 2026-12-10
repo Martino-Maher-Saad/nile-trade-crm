@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { fetchAllLokkups } from "./lookupsDataSource";
+import { fetchAllLookups } from "./lookupsDataSource";
 
 export function useLookups() {
   return useQuery({
     queryKey: ["lookups"],
-    queryFn: fetchAllLokkups,
+    queryFn: fetchAllLookups,
     staleTime: Infinity,
     gcTime: Infinity,
   });

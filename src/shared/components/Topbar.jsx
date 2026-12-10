@@ -19,7 +19,6 @@ const PAGE_TITLES = {
   "/leads": "العملاء (Leads)",
   "/organizations": "المؤسسات والمصانع",
   "/daily-reports": "التقرير اليومي",
-  "/catalog": "كتالوج الماكينات",
   "/settings": "إعدادات النظام",
 };
 

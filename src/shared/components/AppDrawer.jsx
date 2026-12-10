@@ -18,7 +18,6 @@ import DashboardOutlinedIcon from "@mui/icons-material/DashboardOutlined";
 import BusinessOutlinedIcon from "@mui/icons-material/BusinessOutlined";
 import AssignmentOutlinedIcon from "@mui/icons-material/AssignmentOutlined";
 import EventNoteOutlinedIcon from "@mui/icons-material/EventNoteOutlined";
-import PrecisionManufacturingOutlinedIcon from "@mui/icons-material/PrecisionManufacturingOutlined";
 import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
 import MenuOpenIcon from "@mui/icons-material/MenuOpen";
 import LogoutIcon from "@mui/icons-material/Logout";
@@ -60,14 +59,6 @@ const AppDrawer = memo(function AppDrawer({ open, onToggle }) {
         label: t("drawer.daily_reports"),
         icon: <EventNoteOutlinedIcon fontSize="small" />,
         roles: ROUTE_ROLES.dailyReports,
-      },
-      {
-        path: "/catalog",
-        label: t("drawer.catalogs"),
-        icon: <PrecisionManufacturingOutlinedIcon fontSize="small" />,
-        roles: ROUTE_ROLES.catalog,
-
-        badge: 75,
       },
       {
         path: "/settings",

@@ -1,0 +1,178 @@
+import { memo, useMemo } from "react";
+import {
+  Box,
+  IconButton,
+  InputAdornment,
+  MenuItem,
+  TextField,
+} from "@mui/material";
+import SearchIcon from "@mui/icons-material/Search";
+import { useLookups } from "../../../../shared/lookups/useLookups";
+import OrganizationAutocomplete from "./OrganizationAutocomplete";
+
+const SORT_OPTIONS = [
+  { value: "lastActivityAt:desc", label: "آخر نشاط (الأحدث)" },
+  { value: "lastActivityAt:asc", label: "آخر نشاط (الأقدم)" },
+  { value: "createdAt:desc", label: "تاريخ الإضافة (الأحدث)" },
+  { value: "createdAt:asc", label: "تاريخ الإضافة (الأقدم)" },
+];
+
+const RequestFilterFields = memo(function RequestFilterFields({
+  filters,
+  phoneInput,
+  onPhoneInputChange,
+  onPhoneSubmit,
+  onFilterChange,
+  sortValue,
+  onSortChange,
+  canViewAll = false,
+}) {
+  const { data: lookups } = useLookups();
+
+  const filteredStages = useMemo(() => {
+    const stages = lookups?.requestStages ?? [];
+    if (!filters.requestTypeId) return stages;
+    return stages.filter(
+      (s) => s.request_type_id === Number(filters.requestTypeId),
+    );
+  }, [lookups?.requestStages, filters.requestTypeId]);
+
+  const filteredCenters = useMemo(() => {
+    if (!filters.governorateId) return [];
+    return (lookups?.centers ?? []).filter(
+      (c) => c.governorate_id === Number(filters.governorateId),
+    );
+  }, [lookups?.centers, filters.governorateId]);
+
+  return (
+    <>
+      <Box component="form" onSubmit={onPhoneSubmit}>
+        <TextField
+          fullWidth
+          size="small"
+          label="رقم العميل (Enter)"
+          placeholder="010..."
+          value={phoneInput}
+          onChange={(e) => onPhoneInputChange(e.target.value)}
+          slotProps={{
+            input: {
+              endAdornment: (
+                <InputAdornment position="end">
+                  <IconButton type="submit" size="small" edge="end">
+                    <SearchIcon fontSize="small" />
+                  </IconButton>
+                </InputAdornment>
+              ),
+            },
+          }}
+        />
+      </Box>
+
+      <TextField
+        select
+        fullWidth
+        size="small"
+        label="نوع الطلب"
+        value={filters.requestTypeId}
+        onChange={(e) => onFilterChange("requestTypeId", e.target.value)}
+      >
+        <MenuItem value="">الكل</MenuItem>
+        {(lookups?.requestTypes ?? []).map((t) => (
+          <MenuItem key={t.id} value={t.id}>
+            {t.name_ar}
+          </MenuItem>
+        ))}
+      </TextField>
+
+      <TextField
+        select
+        fullWidth
+        size="small"
+        label="المرحلة"
+        value={filters.stageId}
+        onChange={(e) => onFilterChange("stageId", e.target.value)}
+      >
+        <MenuItem value="">الكل</MenuItem>
+        {filteredStages.map((s) => (
+          <MenuItem key={s.id} value={s.id}>
+            {s.name_ar}
+          </MenuItem>
+        ))}
+      </TextField>
+
+      <TextField
+        select
+        fullWidth
+        size="small"
+        label="ترتيب حسب"
+        value={sortValue}
+        onChange={(e) => onSortChange(e.target.value)}
+      >
+        {SORT_OPTIONS.map((opt) => (
+          <MenuItem key={opt.value} value={opt.value}>
+            {opt.label}
+          </MenuItem>
+        ))}
+      </TextField>
+
+      <TextField
+        select
+        fullWidth
+        size="small"
+        label="المحافظة"
+        value={filters.governorateId}
+        onChange={(e) => onFilterChange("governorateId", e.target.value)}
+      >
+        <MenuItem value="">الكل</MenuItem>
+        {(lookups?.governorates ?? []).map((g) => (
+          <MenuItem key={g.id} value={g.id}>
+            {g.name_ar}
+          </MenuItem>
+        ))}
+      </TextField>
+
+      <TextField
+        select
+        fullWidth
+        size="small"
+        label="المركز"
+        value={filters.centerId}
+        disabled={!filters.governorateId}
+        onChange={(e) => onFilterChange("centerId", e.target.value)}
+      >
+        <MenuItem value="">الكل</MenuItem>
+        {filteredCenters.map((c) => (
+          <MenuItem key={c.id} value={c.id}>
+            {c.name_ar}
+          </MenuItem>
+        ))}
+      </TextField>
+
+      <OrganizationAutocomplete
+        label="فلتر بالمؤسسة"
+        value={filters.organization}
+        onChange={(org) => onFilterChange("organization", org)}
+      />
+
+      {canViewAll && (
+        <TextField
+          select
+          fullWidth
+          size="small"
+          label="الموظف المسؤول"
+          value={filters.assignedTo}
+          onChange={(e) => onFilterChange("assignedTo", e.target.value)}
+        >
+          <MenuItem value="">الكل</MenuItem>
+          {(lookups?.employees ?? []).map((emp) => (
+            <MenuItem key={emp.id} value={emp.id}>
+              {emp.full_name}
+            </MenuItem>
+          ))}
+        </TextField>
+      )}
+    </>
+  );
+});
+
+export default RequestFilterFields;

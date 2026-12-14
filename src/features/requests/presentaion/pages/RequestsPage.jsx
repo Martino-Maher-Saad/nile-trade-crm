@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useState } from "react";
-import { Box, useMediaQuery, useTheme } from "@mui/material";
+import { Box } from "@mui/material";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
+import { useIsMobile } from "../../../../shared/hooks/useIsMobile";
 import { useAuth } from "../../../auth/context/AuthContext";
 import { useRequests } from "../../hooks/useRequests";
 import { useRequestMutations } from "../../hooks/useRequestMutations";
@@ -34,8 +35,7 @@ const INITIAL_FILTERS = {
 };
 
 export default function RequestsPage() {
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down("md"));
+  const isMobile = useIsMobile();
   const { can } = useAuth();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();

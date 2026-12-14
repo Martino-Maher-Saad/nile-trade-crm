@@ -1,11 +1,8 @@
 import { memo, useEffect, useState } from "react";
 import {
   Box,
-  Button,
   IconButton,
   InputBase,
-  MenuItem,
-  TextField,
   ToggleButton,
   ToggleButtonGroup,
   Tooltip,
@@ -15,6 +12,7 @@ import MenuIcon from "@mui/icons-material/Menu";
 import SearchIcon from "@mui/icons-material/Search";
 import CloseIcon from "@mui/icons-material/Close";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import TopbarMobileSearch from "./TopbarMobileSearch";
 
 const PAGE_TITLES = {
   "/dashboard": "لوحة التحكم التنفيذية",
@@ -80,7 +78,6 @@ const Topbar = memo(function Topbar({
         flexShrink: 0,
       }}
     >
-      {/* الصف الأساسي: زرار الدراور + العنوان + (البحث على الكمبيوتر) */}
       <Box
         sx={{
           height: { xs: 56, md: 64 },
@@ -134,7 +131,7 @@ const Topbar = memo(function Topbar({
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               placeholder={PLACEHOLDERS[searchMode]}
-              sx={{ flexGrow: 1, fontSize: "0.85rem" }}
+              sx={{ flexGrow: 1, fontSize: "0.9rem" }}
             />
 
             {searchText && (
@@ -156,7 +153,7 @@ const Topbar = memo(function Topbar({
                   borderRadius: 99,
                   px: 1.25,
                   py: 0.35,
-                  fontSize: "0.75rem",
+                  fontSize: "0.78rem",
                   color: "text.secondary",
                   "&.Mui-selected": {
                     bgcolor: "primary.main",
@@ -174,57 +171,15 @@ const Topbar = memo(function Topbar({
         )}
       </Box>
 
-      {/* شريط البحث العام على الموبايل: يكتب في نفس الصفحة + زرار "بحث" */}
       {isMobile && (
-        <Box
-          component="form"
+        <TopbarMobileSearch
+          searchMode={searchMode}
+          onSearchModeChange={setSearchMode}
+          searchText={searchText}
+          onSearchTextChange={setSearchText}
           onSubmit={submitSearch}
-          sx={{
-            px: 1.5,
-            pb: 1.25,
-            display: "flex",
-            alignItems: "center",
-            gap: 0.75,
-          }}
-        >
-          <TextField
-            select
-            size="small"
-            value={searchMode}
-            onChange={(e) => setSearchMode(e.target.value)}
-            sx={{ width: 105, flexShrink: 0 }}
-          >
-            <MenuItem value="phone">رقم</MenuItem>
-            <MenuItem value="leadName">عميل</MenuItem>
-            <MenuItem value="orgName">مؤسسة</MenuItem>
-          </TextField>
-
-          <TextField
-            fullWidth
-            size="small"
-            placeholder="بحث عام في الشركة..."
-            value={searchText}
-            onChange={(e) => setSearchText(e.target.value)}
-            slotProps={{
-              input: {
-                endAdornment: searchText ? (
-                  <IconButton size="small" onClick={handleClear}>
-                    <CloseIcon fontSize="small" />
-                  </IconButton>
-                ) : null,
-              },
-            }}
-          />
-
-          <Button
-            type="submit"
-            variant="contained"
-            size="small"
-            sx={{ height: 40, px: 2, flexShrink: 0 }}
-          >
-            بحث
-          </Button>
-        </Box>
+          onClear={handleClear}
+        />
       )}
     </Box>
   );

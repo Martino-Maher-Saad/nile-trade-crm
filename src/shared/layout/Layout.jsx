@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import { Box, useMediaQuery, useTheme } from "@mui/material";
+import { Box } from "@mui/material";
 import { Outlet } from "react-router-dom";
+import { useIsMobile } from "../hooks/useIsMobile";
 import AppDrawer from "../components/AppDrawer";
 import Topbar from "../components/Topbar";
 
 export default function Layout() {
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down("md"));
+  const isMobile = useIsMobile();
   const [drawerOpen, setDrawerOpen] = useState(!isMobile);
 
   useEffect(() => {

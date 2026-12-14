@@ -5,7 +5,6 @@ import {
   Button,
   Checkbox,
   CircularProgress,
-  Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
@@ -21,9 +20,8 @@ import {
   TableRow,
   TextField,
   Typography,
-  useMediaQuery,
-  useTheme,
 } from "@mui/material";
+import ResponsiveDialog from "../../../../shared/components/ResponsiveDialog";
 import { useQuery } from "@tanstack/react-query";
 import { useLookups } from "../../../../shared/lookups/useLookups";
 import { checkAreaOrganizations } from "../../data/organizationsRepo";
@@ -43,8 +41,6 @@ const OrganizationFormDialog = memo(function OrganizationFormDialog({
   onSave,
   saving = false,
 }) {
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const { data: lookups } = useLookups();
   const isEdit = Boolean(editingOrg);
 
@@ -153,10 +149,9 @@ const OrganizationFormDialog = memo(function OrganizationFormDialog({
   };
 
   return (
-    <Dialog
+    <ResponsiveDialog
       open={open}
       onClose={onClose}
-      fullScreen={isMobile}
       maxWidth="md"
       fullWidth
     >
@@ -347,7 +342,7 @@ const OrganizationFormDialog = memo(function OrganizationFormDialog({
           </Button>
         </DialogActions>
       </Box>
-    </Dialog>
+    </ResponsiveDialog>
   );
 });
 

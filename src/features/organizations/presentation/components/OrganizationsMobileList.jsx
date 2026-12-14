@@ -14,6 +14,7 @@ import {
 import LocationOnOutlinedIcon from "@mui/icons-material/LocationOnOutlined";
 import AssignmentOutlinedIcon from "@mui/icons-material/AssignmentOutlined";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
+import MobilePagination from "../../../../shared/components/MobilePagination";
 
 const OrganizationsMobileList = memo(function OrganizationsMobileList({
   rows = [],
@@ -24,8 +25,6 @@ const OrganizationsMobileList = memo(function OrganizationsMobileList({
   onEdit,
   onViewRequests,
 }) {
-  const totalPages = Math.max(1, Math.ceil(rowCount / paginationModel.pageSize));
-
   if (loading && rows.length === 0) {
     return (
       <Stack sx={{ py: 6, alignItems: "center" }}>
@@ -152,43 +151,18 @@ const OrganizationsMobileList = memo(function OrganizationsMobileList({
         ))}
       </Stack>
 
-      {rowCount > paginationModel.pageSize && (
-        <Paper
-          elevation={0}
-          sx={{
-            px: 1.5,
-            py: 0.75,
-            border: 1,
-            borderColor: "divider",
-            borderRadius: 2.5,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          <Button
-            size="small"
-            disabled={paginationModel.page === 0 || loading}
-            onClick={() =>
-              onPaginationModelChange((p) => ({ ...p, page: Math.max(0, p.page - 1) }))
-            }
-          >
-            السابق
-          </Button>
-          <Typography variant="caption" fontWeight={700} color="text.secondary">
-            صفحة {paginationModel.page + 1} من {totalPages}
-          </Typography>
-          <Button
-            size="small"
-            disabled={paginationModel.page + 1 >= totalPages || loading}
-            onClick={() =>
-              onPaginationModelChange((p) => ({ ...p, page: p.page + 1 }))
-            }
-          >
-            التالي
-          </Button>
-        </Paper>
-      )}
+      <MobilePagination
+        page={paginationModel.page}
+        pageSize={paginationModel.pageSize}
+        totalCount={rowCount}
+        loading={loading}
+        onPageChange={(nextPage) =>
+          onPaginationModelChange((p) => ({ ...p, page: nextPage }))
+        }
+        onPageSizeChange={(nextSize) =>
+          onPaginationModelChange({ page: 0, pageSize: nextSize })
+        }
+      />
     </Stack>
   );
 });

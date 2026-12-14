@@ -51,6 +51,26 @@ export const createAppTheme = (lang = 'ar', dir = 'rtl', mode = 'light') => crea
                 size: 'small',
             },
         },
+        MuiInputBase: {
+            styleOverrides: {
+                root: {
+                    fontSize: '0.95rem',
+                    '@media (min-width:900px)': {
+                        fontSize: '0.875rem',
+                    },
+                },
+            },
+        },
+        MuiInputLabel: {
+            styleOverrides: {
+                root: {
+                    fontSize: '0.925rem',
+                    '@media (min-width:900px)': {
+                        fontSize: '0.85rem',
+                    },
+                },
+            },
+        },
     },
 
 });

@@ -4,7 +4,6 @@ import {
   Box,
   Button,
   CircularProgress,
-  Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
@@ -13,10 +12,9 @@ import {
   Stack,
   TextField,
   Typography,
-  useMediaQuery,
-  useTheme,
 } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
+import ResponsiveDialog from "../../../../shared/components/ResponsiveDialog";
 import { useLookups } from "../../../../shared/lookups/useLookups";
 import { useAuth } from "../../../auth/context/AuthContext";
 import { checkLeadByPhone } from "../../data/requestsRepo";
@@ -44,8 +42,6 @@ const AddRequestDialog = memo(function AddRequestDialog({
   onSubmit,
   submitting = false,
 }) {
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const { user, can } = useAuth();
   const { data: lookups } = useLookups();
   const canAssignOthers = can("requests.transfer");
@@ -166,10 +162,9 @@ const AddRequestDialog = memo(function AddRequestDialog({
   };
 
   return (
-    <Dialog
+    <ResponsiveDialog
       open={open}
       onClose={handleClose}
-      fullScreen={isMobile}
       maxWidth="md"
       fullWidth
     >
@@ -406,7 +401,7 @@ const AddRequestDialog = memo(function AddRequestDialog({
           </Button>
         </DialogActions>
       </Box>
-    </Dialog>
+    </ResponsiveDialog>
   );
 });
 

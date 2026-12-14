@@ -3,15 +3,13 @@ import {
   Alert,
   Box,
   Button,
-  Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
   Stack,
   TextField,
-  useMediaQuery,
-  useTheme,
 } from "@mui/material";
+import ResponsiveDialog from "../../../../shared/components/ResponsiveDialog";
 import { useAuth } from "../../../auth/context/AuthContext";
 import ReportItemsEditor, {
   createEmptyReportItem,
@@ -26,8 +24,6 @@ const AddDailyReportDialog = memo(function AddDailyReportDialog({
   onSubmit,
   submitting = false,
 }) {
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const { user } = useAuth();
   const [reportDate, setReportDate] = useState(getTodayDateStr);
   const [items, setItems] = useState([createEmptyReportItem()]);
@@ -70,10 +66,9 @@ const AddDailyReportDialog = memo(function AddDailyReportDialog({
   };
 
   return (
-    <Dialog
+    <ResponsiveDialog
       open={open}
       onClose={onClose}
-      fullScreen={isMobile}
       maxWidth="md"
       fullWidth
     >
@@ -111,7 +106,7 @@ const AddDailyReportDialog = memo(function AddDailyReportDialog({
           </Button>
         </DialogActions>
       </Box>
-    </Dialog>
+    </ResponsiveDialog>
   );
 });
 

@@ -15,6 +15,7 @@ import {
 import LocationOnOutlinedIcon from "@mui/icons-material/LocationOnOutlined";
 import HistoryOutlinedIcon from "@mui/icons-material/HistoryOutlined";
 import StatusChip from "../../../../shared/components/StatusChip";
+import MobilePagination from "../../../../shared/components/MobilePagination";
 
 const REQUEST_TYPE_TONE = {
   sales: "info",
@@ -42,8 +43,6 @@ const RequestsMobileList = memo(function RequestsMobileList({
   onSelectedIdsChange,
   onOpenDetails,
 }) {
-  const totalPages = Math.max(1, Math.ceil(rowCount / paginationModel.pageSize));
-
   const toggleSelect = (id) => {
     if (!onSelectedIdsChange) return;
     if (selectedIds.includes(id)) {
@@ -100,7 +99,6 @@ const RequestsMobileList = memo(function RequestsMobileList({
             >
               <CardContent sx={{ p: 1.75, "&:last-child": { pb: 1.75 } }}>
                 <Stack spacing={1}>
-                  {/* الصف العلوي: تحديد + كود + نوع + مرحلة */}
                   <Stack
                     direction="row"
                     sx={{ alignItems: "center", justifyContent: "space-between", gap: 1 }}
@@ -138,7 +136,6 @@ const RequestsMobileList = memo(function RequestsMobileList({
                     </Stack>
                   </Stack>
 
-                  {/* بيانات العميل والمؤسسة والموقع */}
                   <Box>
                     <Typography variant="body2" fontWeight={700}>
                       {row.leadName || "—"} •{" "}
@@ -160,7 +157,6 @@ const RequestsMobileList = memo(function RequestsMobileList({
                     </Typography>
                   </Box>
 
-                  {/* الطلب الرئيسي */}
                   <Typography
                     variant="body2"
                     sx={{
@@ -174,7 +170,6 @@ const RequestsMobileList = memo(function RequestsMobileList({
 
                   <Divider />
 
-                  {/* الفوتر */}
                   <Stack
                     direction="row"
                     sx={{ alignItems: "center", justifyContent: "space-between" }}
@@ -216,44 +211,18 @@ const RequestsMobileList = memo(function RequestsMobileList({
         })}
       </Stack>
 
-      {/* شريط الصفحات */}
-      {rowCount > paginationModel.pageSize && (
-        <Paper
-          elevation={0}
-          sx={{
-            px: 1.5,
-            py: 0.75,
-            border: 1,
-            borderColor: "divider",
-            borderRadius: 2.5,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          <Button
-            size="small"
-            disabled={paginationModel.page === 0 || loading}
-            onClick={() =>
-              onPaginationModelChange((p) => ({ ...p, page: Math.max(0, p.page - 1) }))
-            }
-          >
-            السابق
-          </Button>
-          <Typography variant="caption" fontWeight={700} color="text.secondary">
-            صفحة {paginationModel.page + 1} من {totalPages}
-          </Typography>
-          <Button
-            size="small"
-            disabled={paginationModel.page + 1 >= totalPages || loading}
-            onClick={() =>
-              onPaginationModelChange((p) => ({ ...p, page: p.page + 1 }))
-            }
-          >
-            التالي
-          </Button>
-        </Paper>
-      )}
+      <MobilePagination
+        page={paginationModel.page}
+        pageSize={paginationModel.pageSize}
+        totalCount={rowCount}
+        loading={loading}
+        onPageChange={(nextPage) =>
+          onPaginationModelChange((p) => ({ ...p, page: nextPage }))
+        }
+        onPageSizeChange={(nextSize) =>
+          onPaginationModelChange({ page: 0, pageSize: nextSize })
+        }
+      />
     </Stack>
   );
 });

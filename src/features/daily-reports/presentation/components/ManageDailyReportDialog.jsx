@@ -4,7 +4,6 @@ import {
   Box,
   Button,
   Checkbox,
-  Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
@@ -12,9 +11,8 @@ import {
   FormControlLabel,
   Stack,
   Typography,
-  useMediaQuery,
-  useTheme,
 } from "@mui/material";
+import ResponsiveDialog from "../../../../shared/components/ResponsiveDialog";
 import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
 import SaveOutlinedIcon from "@mui/icons-material/SaveOutlined";
 import ReportItemsEditor, {
@@ -28,8 +26,6 @@ const ManageDailyReportDialog = memo(function ManageDailyReportDialog({
   onDelete,
   busy = false,
 }) {
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const [items, setItems] = useState([]);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleteChecked, setDeleteChecked] = useState(false);
@@ -86,10 +82,9 @@ const ManageDailyReportDialog = memo(function ManageDailyReportDialog({
   };
 
   return (
-    <Dialog
+    <ResponsiveDialog
       open={Boolean(report)}
       onClose={onClose}
-      fullScreen={isMobile}
       maxWidth="md"
       fullWidth
     >
@@ -190,7 +185,7 @@ const ManageDailyReportDialog = memo(function ManageDailyReportDialog({
           </Box>
         </>
       )}
-    </Dialog>
+    </ResponsiveDialog>
   );
 });
 

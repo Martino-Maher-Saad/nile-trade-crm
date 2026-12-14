@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import {
   Box,
-  Button,
   CircularProgress,
   Paper,
   Stack,
@@ -9,6 +8,7 @@ import {
 } from "@mui/material";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../../auth/context/AuthContext";
+import MobilePagination from "../../../../shared/components/MobilePagination";
 import { useDailyReports } from "../../hooks/useDailyReports";
 import { useDailyReportMutations } from "../../hooks/useDailyReportMutations";
 import DailyReportsFilterBar from "../components/DailyReportsFilterBar";
@@ -65,7 +65,6 @@ export default function DailyReportsPage() {
 
   const items = data?.items ?? [];
   const totalCount = data?.totalCount ?? 0;
-  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
   return (
     <Box
@@ -134,37 +133,13 @@ export default function DailyReportsPage() {
 
       {/* شريط الصفحات */}
       {totalCount > PAGE_SIZE && (
-        <Paper
-          elevation={0}
-          sx={{
-            px: 2,
-            py: 1,
-            border: 1,
-            borderColor: "divider",
-            borderRadius: 2.5,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          <Button
-            size="small"
-            disabled={page === 0 || isFetching}
-            onClick={() => setPage((p) => Math.max(0, p - 1))}
-          >
-            السابق
-          </Button>
-          <Typography variant="caption" fontWeight={700} color="text.secondary">
-            صفحة {page + 1} من {totalPages}
-          </Typography>
-          <Button
-            size="small"
-            disabled={page + 1 >= totalPages || isFetching}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            التالي
-          </Button>
-        </Paper>
+        <MobilePagination
+          page={page}
+          pageSize={PAGE_SIZE}
+          totalCount={totalCount}
+          loading={isFetching}
+          onPageChange={setPage}
+        />
       )}
 
       <AddDailyReportDialog

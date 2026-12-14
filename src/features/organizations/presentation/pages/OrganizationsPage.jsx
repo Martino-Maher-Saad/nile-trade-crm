@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useState } from "react";
-import { Box, useMediaQuery, useTheme } from "@mui/material";
+import { Box } from "@mui/material";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
+import { useIsMobile } from "../../../../shared/hooks/useIsMobile";
 import { useOrganizations } from "../../hooks/useOrganizations";
 import { useOrganizationMutations } from "../../hooks/useOrganizationMutations";
 import OrganizationsFilterBar from "../components/OrganizationsFilterBar";
@@ -16,8 +17,7 @@ const INITIAL_FILTERS = {
 };
 
 export default function OrganizationsPage() {
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down("md"));
+  const isMobile = useIsMobile();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 

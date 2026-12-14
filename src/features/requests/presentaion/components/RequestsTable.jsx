@@ -69,6 +69,12 @@ const RequestsTable = memo(function RequestsTable({
         disableRowSelectionOnClick
         disableColumnFilter
         disableColumnMenu
+        slotProps={{
+          loadingOverlay: {
+            variant: "skeleton",
+            noRowsVariant: "skeleton",
+          },
+        }}
         rowHeight={54}
         onRowClick={onOpenDetails ? (params) => onOpenDetails(params.row) : undefined}
         localeText={{

@@ -4,10 +4,10 @@ import {
   Button,
   Card,
   CardContent,
-  CircularProgress,
   Divider,
   IconButton,
   Paper,
+  Skeleton,
   Stack,
   Typography,
 } from "@mui/material";
@@ -27,8 +27,25 @@ const OrganizationsMobileList = memo(function OrganizationsMobileList({
 }) {
   if (loading && rows.length === 0) {
     return (
-      <Stack sx={{ py: 6, alignItems: "center" }}>
-        <CircularProgress />
+      <Stack spacing={1.25}>
+        {[1, 2, 3, 4].map((n) => (
+          <Card
+            key={n}
+            elevation={0}
+            sx={{ border: 1, borderColor: "divider", borderRadius: 2.5 }}
+          >
+            <CardContent sx={{ p: 1.75 }}>
+              <Stack spacing={1}>
+                <Stack direction="row" sx={{ justifyContent: "space-between" }}>
+                  <Skeleton variant="text" width={80} height={24} />
+                  <Skeleton variant="text" width={110} height={20} />
+                </Stack>
+                <Skeleton variant="text" width="75%" height={26} />
+                <Skeleton variant="text" width="50%" height={20} />
+              </Stack>
+            </CardContent>
+          </Card>
+        ))}
       </Stack>
     );
   }

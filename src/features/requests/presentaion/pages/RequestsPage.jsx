@@ -95,7 +95,7 @@ export default function RequestsPage() {
     [paginationModel, activeSort, filterState, activeOrg, searchQuery, searchMode],
   );
 
-  const { data, isLoading, isFetching } = useRequests(queryFilters);
+  const { data, isPending, isFetching } = useRequests(queryFilters);
 
   const handleResetAll = useCallback(() => {
     setFilterState(INITIAL_FILTERS);
@@ -192,7 +192,7 @@ export default function RequestsPage() {
         <RequestsMobileList
           rows={data?.items ?? []}
           rowCount={data?.totalCount ?? 0}
-          loading={isLoading || isFetching}
+          loading={isPending || isFetching}
           paginationModel={paginationModel}
           onPaginationModelChange={setPaginationModel}
           canSelectRows={canSelectRows}
@@ -204,7 +204,7 @@ export default function RequestsPage() {
         <RequestsTable
           rows={data?.items ?? []}
           rowCount={data?.totalCount ?? 0}
-          loading={isLoading || isFetching}
+          loading={isPending || isFetching}
           paginationModel={paginationModel}
           onPaginationModelChange={setPaginationModel}
           sortModel={sortModel}

@@ -43,7 +43,7 @@ export default function OrganizationsPage() {
     [paginationModel, filterState],
   );
 
-  const { data, isLoading, isFetching } = useOrganizations(queryFilters);
+  const { data, isPending, isFetching } = useOrganizations(queryFilters);
 
   const handleResetAll = useCallback(() => {
     setFilterState(INITIAL_FILTERS);
@@ -126,7 +126,7 @@ export default function OrganizationsPage() {
         <OrganizationsMobileList
           rows={data?.items ?? []}
           rowCount={data?.totalCount ?? 0}
-          loading={isLoading || isFetching}
+          loading={isPending || isFetching}
           paginationModel={paginationModel}
           onPaginationModelChange={setPaginationModel}
           onEdit={handleOpenEdit}
@@ -136,7 +136,7 @@ export default function OrganizationsPage() {
         <OrganizationsTable
           rows={data?.items ?? []}
           rowCount={data?.totalCount ?? 0}
-          loading={isLoading || isFetching}
+          loading={isPending || isFetching}
           paginationModel={paginationModel}
           onPaginationModelChange={setPaginationModel}
           onEdit={handleOpenEdit}

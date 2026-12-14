@@ -1,8 +1,10 @@
 import { useCallback, useMemo, useState } from "react";
 import {
   Box,
-  CircularProgress,
+  Card,
+  CardContent,
   Paper,
+  Skeleton,
   Stack,
   Typography,
 } from "@mui/material";
@@ -44,7 +46,7 @@ export default function DailyReportsPage() {
     [page, filterState],
   );
 
-  const { data, isLoading, isFetching } = useDailyReports(queryFilters);
+  const { data, isPending, isFetching } = useDailyReports(queryFilters);
 
   const handleResetAll = useCallback(() => {
     setFilterState(INITIAL_FILTERS);
@@ -88,10 +90,31 @@ export default function DailyReportsPage() {
 
       {/* شبكة الكروت */}
       <Box sx={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
-        {isLoading ? (
-          <Stack sx={{ py: 8, alignItems: "center" }}>
-            <CircularProgress />
-          </Stack>
+        {isPending ? (
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: {
+                xs: "1fr",
+                md: "repeat(2, 1fr)",
+                xl: "repeat(3, 1fr)",
+              },
+              gap: 2,
+            }}
+          >
+            {[1, 2, 3, 4, 5, 6].map((n) => (
+              <Card key={n} elevation={0} sx={{ border: 1, borderColor: "divider", borderRadius: 3 }}>
+                <CardContent sx={{ p: 2.25 }}>
+                  <Stack spacing={1.5}>
+                    <Skeleton variant="text" width="55%" height={26} />
+                    <Skeleton variant="rounded" height={64} />
+                    <Skeleton variant="rounded" height={64} />
+                    <Skeleton variant="rounded" height={36} />
+                  </Stack>
+                </CardContent>
+              </Card>
+            ))}
+          </Box>
         ) : items.length === 0 ? (
           <Paper
             elevation={0}

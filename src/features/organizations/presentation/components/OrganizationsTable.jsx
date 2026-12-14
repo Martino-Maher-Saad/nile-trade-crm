@@ -45,6 +45,12 @@ const OrganizationsTable = memo(function OrganizationsTable({
         disableRowSelectionOnClick
         disableColumnFilter
         disableColumnMenu
+        slotProps={{
+          loadingOverlay: {
+            variant: "skeleton",
+            noRowsVariant: "skeleton",
+          },
+        }}
         rowHeight={54}
         onRowClick={onViewRequests ? (params) => onViewRequests(params.row) : undefined}
         localeText={{

@@ -33,6 +33,7 @@ export default function Layout() {
           flexDirection: "column",
           flexGrow: 1,
           minWidth: 0,
+          minHeight: 0,
         }}
       >
         <Topbar

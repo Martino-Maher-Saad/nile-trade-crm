@@ -54,14 +54,15 @@ const OrganizationsMobileList = memo(function OrganizationsMobileList({
   }
 
   return (
-    <Stack spacing={1.5} sx={{ flex: 1, minHeight: 0 }}>
-      <Stack spacing={1.25} sx={{ flex: 1, overflowY: "auto" }}>
+    <Stack spacing={1.5}>
+      <Stack spacing={1.25}>
         {rows.map((row) => (
           <Card
             key={row.id}
             elevation={0}
             onClick={() => onViewRequests?.(row)}
             sx={{
+              flexShrink: 0,
               border: 1,
               borderColor: "divider",
               borderRadius: 2.5,

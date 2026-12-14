@@ -110,15 +110,16 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
       slotProps={{
         paper: {
           sx: {
-            width: { xs: "100%", md: 780 },
+            width: { xs: "100%", md: 820 },
             bgcolor: "background.default",
-            p: 3,
+            p: { xs: 2, md: 3 },
+            pb: { xs: 5, md: 6 },
           },
         },
       }}
     >
       {request && form && (
-        <Stack spacing={2.5} sx={{ height: "100%" }}>
+        <Stack spacing={2.5} sx={{ pb: 4 }}>
           {/* الهيدر */}
           <Stack
             direction="row"
@@ -353,12 +354,9 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
           {/* عمودين جنب بعض: سجل التفاصيل والملاحظات | سجل المراحل والتحويلات */}
           <Box
             sx={{
-              flex: 1,
-              minHeight: 220,
               display: "grid",
               gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
               gap: 2,
-              overflow: "hidden",
             }}
           >
             {/* عمود الـ details */}
@@ -369,6 +367,8 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
                 border: 1,
                 borderColor: "divider",
                 borderRadius: 2.5,
+                minHeight: { xs: 280, md: 360 },
+                maxHeight: { xs: 380, md: 480 },
                 overflowY: "auto",
               }}
             >
@@ -415,6 +415,8 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
                 border: 1,
                 borderColor: "divider",
                 borderRadius: 2.5,
+                minHeight: { xs: 280, md: 360 },
+                maxHeight: { xs: 380, md: 480 },
                 overflowY: "auto",
               }}
             >

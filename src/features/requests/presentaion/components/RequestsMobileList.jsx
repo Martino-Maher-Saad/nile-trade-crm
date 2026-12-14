@@ -81,8 +81,8 @@ const RequestsMobileList = memo(function RequestsMobileList({
   }
 
   return (
-    <Stack spacing={1.5} sx={{ flex: 1, minHeight: 0 }}>
-      <Stack spacing={1.25} sx={{ flex: 1, overflowY: "auto" }}>
+    <Stack spacing={1.5}>
+      <Stack spacing={1.25}>
         {rows.map((row) => {
           const isSelected = selectedIds.includes(row.id);
           return (
@@ -91,6 +91,7 @@ const RequestsMobileList = memo(function RequestsMobileList({
               elevation={0}
               onClick={() => onOpenDetails?.(row)}
               sx={{
+                flexShrink: 0,
                 border: 1,
                 borderColor: isSelected ? "primary.main" : "divider",
                 borderRadius: 2.5,

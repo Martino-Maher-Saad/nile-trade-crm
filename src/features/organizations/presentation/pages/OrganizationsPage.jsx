@@ -105,7 +105,7 @@ export default function OrganizationsPage() {
   return (
     <Box
       sx={{
-        height: "100%",
+        height: isMobile ? "auto" : "100%",
         display: "flex",
         flexDirection: "column",
         gap: 1.5,

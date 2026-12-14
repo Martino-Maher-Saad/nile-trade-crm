@@ -1,11 +1,12 @@
 import { useCallback, useMemo, useState } from "react";
-import { Box } from "@mui/material";
+import { Box, useMediaQuery, useTheme } from "@mui/material";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { useAuth } from "../../../auth/context/AuthContext";
 import { useRequests } from "../../hooks/useRequests";
 import { useRequestMutations } from "../../hooks/useRequestMutations";
 import RequestsTable from "../components/RequestsTable";
+import RequestsMobileList from "../components/RequestsMobileList";
 import RequestsFilterBar from "../components/RequestsFilterBar";
 import RequestsBulkBar from "../components/RequestsBulkBar";
 import AddRequestDialog from "../components/AddRequestDialog";
@@ -33,6 +34,8 @@ const INITIAL_FILTERS = {
 };
 
 export default function RequestsPage() {
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const { can } = useAuth();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -172,6 +175,7 @@ export default function RequestsPage() {
         searchQuery={searchQuery}
         searchModeLabel={SEARCH_MODE_LABELS[searchMode] || "بحث"}
         onClearGlobalSearch={() => setSearchParams({})}
+        isMobile={isMobile}
       />
 
       <RequestsBulkBar
@@ -184,18 +188,32 @@ export default function RequestsPage() {
         busy={bulkBusy}
       />
 
-      <RequestsTable
-        rows={data?.items ?? []}
-        rowCount={data?.totalCount ?? 0}
-        loading={isLoading || isFetching}
-        paginationModel={paginationModel}
-        onPaginationModelChange={setPaginationModel}
-        sortModel={sortModel}
-        onSortModelChange={handleSortModelChange}
-        canSelectRows={canSelectRows}
-        onSelectedIdsChange={setSelectedIds}
-        onOpenDetails={setActiveRequest}
-      />
+      {isMobile ? (
+        <RequestsMobileList
+          rows={data?.items ?? []}
+          rowCount={data?.totalCount ?? 0}
+          loading={isLoading || isFetching}
+          paginationModel={paginationModel}
+          onPaginationModelChange={setPaginationModel}
+          canSelectRows={canSelectRows}
+          selectedIds={selectedIds}
+          onSelectedIdsChange={setSelectedIds}
+          onOpenDetails={setActiveRequest}
+        />
+      ) : (
+        <RequestsTable
+          rows={data?.items ?? []}
+          rowCount={data?.totalCount ?? 0}
+          loading={isLoading || isFetching}
+          paginationModel={paginationModel}
+          onPaginationModelChange={setPaginationModel}
+          sortModel={sortModel}
+          onSortModelChange={handleSortModelChange}
+          canSelectRows={canSelectRows}
+          onSelectedIdsChange={setSelectedIds}
+          onOpenDetails={setActiveRequest}
+        />
+      )}
 
       <AddRequestDialog
         open={addOpen}

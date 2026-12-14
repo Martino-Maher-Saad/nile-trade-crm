@@ -24,7 +24,12 @@ export default function SettingsPage() {
           px: 2,
         }}
       >
-        <Tabs value={activeTab} onChange={(_, next) => setActiveTab(next)}>
+        <Tabs
+          value={activeTab}
+          onChange={(_, next) => setActiveTab(next)}
+          variant="scrollable"
+          scrollButtons="auto"
+        >
           <Tab label="إدارة القوائم المساعدة (Lookups)" />
           <Tab label="إدارة الحسابات والموظفين" />
         </Tabs>

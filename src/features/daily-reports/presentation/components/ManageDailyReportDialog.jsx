@@ -12,6 +12,8 @@ import {
   FormControlLabel,
   Stack,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material";
 import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
 import SaveOutlinedIcon from "@mui/icons-material/SaveOutlined";
@@ -26,6 +28,8 @@ const ManageDailyReportDialog = memo(function ManageDailyReportDialog({
   onDelete,
   busy = false,
 }) {
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const [items, setItems] = useState([]);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleteChecked, setDeleteChecked] = useState(false);
@@ -82,7 +86,13 @@ const ManageDailyReportDialog = memo(function ManageDailyReportDialog({
   };
 
   return (
-    <Dialog open={Boolean(report)} onClose={onClose} maxWidth="md" fullWidth>
+    <Dialog
+      open={Boolean(report)}
+      onClose={onClose}
+      fullScreen={isMobile}
+      maxWidth="md"
+      fullWidth
+    >
       {report && (
         <>
           <DialogTitle fontWeight={700}>

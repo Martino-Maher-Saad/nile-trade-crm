@@ -28,7 +28,7 @@ import { ROUTE_ROLES } from "../../app/routePermissions";
 
 const DRAWER_WIDTH = 250;
 
-const AppDrawer = memo(function AppDrawer({ open, onToggle }) {
+const AppDrawer = memo(function AppDrawer({ open, onToggle, isMobile = false }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -74,7 +74,8 @@ const AppDrawer = memo(function AppDrawer({ open, onToggle }) {
   return (
     <Drawer
       open={open}
-      variant="persistent"
+      variant={isMobile ? "temporary" : "persistent"}
+      onClose={isMobile ? onToggle : undefined}
       anchor="left"
       sx={{
         width: open ? DRAWER_WIDTH : 0,
@@ -163,7 +164,10 @@ const AppDrawer = memo(function AppDrawer({ open, onToggle }) {
               <ListItem key={item.path} disablePadding>
                 <ListItemButton
                   selected={isActive}
-                  onClick={() => navigate(item.path)}
+                  onClick={() => {
+                    navigate(item.path);
+                    if (isMobile) onToggle();
+                  }}
                   sx={{
                     borderRadius: 2,
                     py: 1,

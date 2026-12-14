@@ -1,11 +1,12 @@
 import { useCallback, useMemo, useState } from "react";
-import { Box } from "@mui/material";
+import { Box, useMediaQuery, useTheme } from "@mui/material";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { useOrganizations } from "../../hooks/useOrganizations";
 import { useOrganizationMutations } from "../../hooks/useOrganizationMutations";
 import OrganizationsFilterBar from "../components/OrganizationsFilterBar";
 import OrganizationsTable from "../components/OrganizationsTable";
+import OrganizationsMobileList from "../components/OrganizationsMobileList";
 import OrganizationFormDialog from "../components/OrganizationFormDialog";
 
 const INITIAL_FILTERS = {
@@ -15,6 +16,8 @@ const INITIAL_FILTERS = {
 };
 
 export default function OrganizationsPage() {
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -116,17 +119,30 @@ export default function OrganizationsPage() {
         onRefresh={handleRefresh}
         isFetching={isFetching}
         totalCount={data?.totalCount ?? 0}
+        isMobile={isMobile}
       />
 
-      <OrganizationsTable
-        rows={data?.items ?? []}
-        rowCount={data?.totalCount ?? 0}
-        loading={isLoading || isFetching}
-        paginationModel={paginationModel}
-        onPaginationModelChange={setPaginationModel}
-        onEdit={handleOpenEdit}
-        onViewRequests={handleViewRequests}
-      />
+      {isMobile ? (
+        <OrganizationsMobileList
+          rows={data?.items ?? []}
+          rowCount={data?.totalCount ?? 0}
+          loading={isLoading || isFetching}
+          paginationModel={paginationModel}
+          onPaginationModelChange={setPaginationModel}
+          onEdit={handleOpenEdit}
+          onViewRequests={handleViewRequests}
+        />
+      ) : (
+        <OrganizationsTable
+          rows={data?.items ?? []}
+          rowCount={data?.totalCount ?? 0}
+          loading={isLoading || isFetching}
+          paginationModel={paginationModel}
+          onPaginationModelChange={setPaginationModel}
+          onEdit={handleOpenEdit}
+          onViewRequests={handleViewRequests}
+        />
+      )}
 
       <OrganizationFormDialog
         open={dialogOpen}

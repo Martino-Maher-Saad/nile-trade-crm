@@ -13,6 +13,8 @@ import {
   Stack,
   TextField,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
 import { useLookups } from "../../../../shared/lookups/useLookups";
@@ -42,6 +44,8 @@ const AddRequestDialog = memo(function AddRequestDialog({
   onSubmit,
   submitting = false,
 }) {
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const { user, can } = useAuth();
   const { data: lookups } = useLookups();
   const canAssignOthers = can("requests.transfer");
@@ -162,7 +166,13 @@ const AddRequestDialog = memo(function AddRequestDialog({
   };
 
   return (
-    <Dialog open={open} onClose={handleClose} maxWidth="md" fullWidth>
+    <Dialog
+      open={open}
+      onClose={handleClose}
+      fullScreen={isMobile}
+      maxWidth="md"
+      fullWidth
+    >
       <DialogTitle fontWeight={700}>إضافة طلب جديد</DialogTitle>
 
       <Box component="form" onSubmit={handleFormSubmit}>

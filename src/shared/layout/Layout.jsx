@@ -1,11 +1,17 @@
-import { useCallback, useState } from "react";
-import { Box } from "@mui/material";
+import { useCallback, useEffect, useState } from "react";
+import { Box, useMediaQuery, useTheme } from "@mui/material";
 import { Outlet } from "react-router-dom";
 import AppDrawer from "../components/AppDrawer";
 import Topbar from "../components/Topbar";
 
 export default function Layout() {
-  const [drawerOpen, setDrawerOpen] = useState(true);
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down("md"));
+  const [drawerOpen, setDrawerOpen] = useState(!isMobile);
+
+  useEffect(() => {
+    setDrawerOpen(!isMobile);
+  }, [isMobile]);
 
   const handleToggleDrawer = useCallback(() => {
     setDrawerOpen((prev) => !prev);
@@ -15,7 +21,11 @@ export default function Layout() {
     <Box
       sx={{ display: "flex", height: "100vh", bgcolor: "background.default" }}
     >
-      <AppDrawer open={drawerOpen} onToggle={handleToggleDrawer} />
+      <AppDrawer
+        open={drawerOpen}
+        onToggle={handleToggleDrawer}
+        isMobile={isMobile}
+      />
 
       <Box
         sx={{
@@ -25,7 +35,11 @@ export default function Layout() {
           minWidth: 0,
         }}
       >
-        <Topbar drawerOpen={drawerOpen} onOpenDrawer={handleToggleDrawer} />
+        <Topbar
+          drawerOpen={drawerOpen}
+          onOpenDrawer={handleToggleDrawer}
+          isMobile={isMobile}
+        />
 
         <Box
           component="main"
@@ -33,7 +47,7 @@ export default function Layout() {
             flexGrow: 1,
             minWidth: 0,
             overflowY: "auto",
-            p: 3,
+            p: { xs: 1.5, md: 3 },
           }}
         >
           <Outlet />

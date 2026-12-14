@@ -21,6 +21,8 @@ import {
   TableRow,
   TextField,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import { useLookups } from "../../../../shared/lookups/useLookups";
@@ -41,6 +43,8 @@ const OrganizationFormDialog = memo(function OrganizationFormDialog({
   onSave,
   saving = false,
 }) {
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const { data: lookups } = useLookups();
   const isEdit = Boolean(editingOrg);
 
@@ -149,7 +153,13 @@ const OrganizationFormDialog = memo(function OrganizationFormDialog({
   };
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
+    <Dialog
+      open={open}
+      onClose={onClose}
+      fullScreen={isMobile}
+      maxWidth="md"
+      fullWidth
+    >
       <DialogTitle fontWeight={700}>
         {isEdit ? `تعديل مؤسسة (${editingOrg.code})` : "إضافة مؤسسة جديدة"}
       </DialogTitle>

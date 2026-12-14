@@ -9,6 +9,8 @@ import {
   DialogTitle,
   Stack,
   TextField,
+  useMediaQuery,
+  useTheme,
 } from "@mui/material";
 import { useAuth } from "../../../auth/context/AuthContext";
 import ReportItemsEditor, {
@@ -24,6 +26,8 @@ const AddDailyReportDialog = memo(function AddDailyReportDialog({
   onSubmit,
   submitting = false,
 }) {
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const { user } = useAuth();
   const [reportDate, setReportDate] = useState(getTodayDateStr);
   const [items, setItems] = useState([createEmptyReportItem()]);
@@ -66,7 +70,13 @@ const AddDailyReportDialog = memo(function AddDailyReportDialog({
   };
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
+    <Dialog
+      open={open}
+      onClose={onClose}
+      fullScreen={isMobile}
+      maxWidth="md"
+      fullWidth
+    >
       <DialogTitle fontWeight={700}>إضافة تقرير يومي</DialogTitle>
 
       <Box component="form" onSubmit={handleSubmit}>

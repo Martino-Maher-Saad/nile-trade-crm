@@ -22,3 +22,36 @@ export const updateLookupRow = async (table, id, payload) => {
   if (error) throw error;
   return data;
 };
+
+export const fetchRolesList = async () => {
+  const { data, error } = await supabase
+    .from("roles")
+    .select("id, code, name")
+    .order("id");
+
+  if (error) throw error;
+  return data ?? [];
+};
+
+export const invokeAdminUsers = async (payload) => {
+  const { data, error } = await supabase.functions.invoke("admin-users", {
+    body: payload,
+  });
+
+  if (error) {
+    let msg = error.message;
+    try {
+      const parsed = await error.context?.json?.();
+      if (parsed?.error) msg = parsed.error;
+    } catch {
+      // ignore json parse error
+    }
+    throw new Error(msg || "تعذر تنفيذ العملية");
+  }
+
+  if (data?.error) {
+    throw new Error(data.error);
+  }
+
+  return data;
+};

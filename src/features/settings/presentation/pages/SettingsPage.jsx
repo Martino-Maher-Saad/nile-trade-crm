@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Box, Paper, Tab, Tabs } from "@mui/material";
 import LookupsManagerTab from "../components/LookupsManagerTab";
-import EmployeesPlaceholderTab from "../components/EmployeesPlaceholderTab";
+import EmployeesManagerTab from "../components/EmployeesManagerTab";
 
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState(0);
@@ -36,7 +36,7 @@ export default function SettingsPage() {
       </Paper>
 
       <Box sx={{ flex: 1, minHeight: 0 }}>
-        {activeTab === 0 ? <LookupsManagerTab /> : <EmployeesPlaceholderTab />}
+        {activeTab === 0 ? <LookupsManagerTab /> : <EmployeesManagerTab />}
       </Box>
     </Box>
   );

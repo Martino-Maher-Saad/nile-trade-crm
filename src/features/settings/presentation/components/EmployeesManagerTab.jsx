@@ -1,5 +1,6 @@
 import { memo, useMemo, useState } from "react";
 import {
+  Alert,
   Box,
   Button,
   Card,
@@ -30,6 +31,7 @@ import BlockOutlinedIcon from "@mui/icons-material/BlockOutlined";
 import CheckCircleOutlinedIcon from "@mui/icons-material/CheckCircleOutlined";
 import { useAuth } from "../../../auth/context/AuthContext";
 import { useIsMobile } from "../../../../shared/hooks/useIsMobile";
+import { useLookups } from "../../../../shared/lookups/useLookups";
 import StatusChip from "../../../../shared/components/StatusChip";
 import { useEmployeesAdmin } from "../../hooks/useEmployeesAdmin";
 import EmployeeFormDialog from "./EmployeeFormDialog";
@@ -39,10 +41,12 @@ import DeleteEmployeeDialog from "./DeleteEmployeeDialog";
 const EmployeesManagerTab = memo(function EmployeesManagerTab() {
   const isMobile = useIsMobile();
   const { user: currentUser } = useAuth();
+  const { data: lookups } = useLookups();
   const {
     employees,
     isLoading,
     isFetching,
+    error,
     refetch,
     roles,
     createMutation,
@@ -64,7 +68,8 @@ const EmployeesManagerTab = memo(function EmployeesManagerTab() {
       (e) =>
         e.full_name?.toLowerCase().includes(q) ||
         e.email?.toLowerCase().includes(q) ||
-        e.phone?.includes(q),
+        e.phone?.includes(q) ||
+        e.department?.name_ar?.toLowerCase().includes(q),
     );
   }, [employees, search]);
 
@@ -92,6 +97,7 @@ const EmployeesManagerTab = memo(function EmployeesManagerTab() {
       fullName: emp.full_name,
       phone: emp.phone || "",
       roleId: emp.role?.id,
+      departmentId: emp.department?.id ?? null,
       isActive: !emp.is_active,
     });
   };
@@ -213,6 +219,11 @@ const EmployeesManagerTab = memo(function EmployeesManagerTab() {
       </Paper>
 
       {/* العرض: كروت للموبايل أو جدول للكمبيوتر */}
+      {error && (
+        <Alert severity="error">
+          {error.message || "تعذر تحميل بيانات الموظفين"}
+        </Alert>
+      )}
       {isLoading ? (
         <Stack spacing={1.25}>
           {[1, 2, 3].map((n) => (
@@ -254,6 +265,7 @@ const EmployeesManagerTab = memo(function EmployeesManagerTab() {
                     </Typography>
                     <Typography variant="caption" color="text.secondary">
                       {emp.role?.name || "—"}
+                      {emp.department?.name_ar ? ` • ${emp.department.name_ar}` : ""}
                       {emp.phone ? ` • ${emp.phone}` : ""}
                     </Typography>
                   </Box>
@@ -284,6 +296,7 @@ const EmployeesManagerTab = memo(function EmployeesManagerTab() {
                 <TableCell sx={{ fontWeight: 700 }}>البريد الإلكتروني</TableCell>
                 <TableCell sx={{ fontWeight: 700 }}>التليفون</TableCell>
                 <TableCell sx={{ fontWeight: 700 }}>الدور</TableCell>
+                <TableCell sx={{ fontWeight: 700 }}>القسم</TableCell>
                 <TableCell sx={{ fontWeight: 700 }}>الحالة</TableCell>
                 <TableCell align="center" sx={{ fontWeight: 700 }}>
                   إجراءات
@@ -301,6 +314,7 @@ const EmployeesManagerTab = memo(function EmployeesManagerTab() {
                     {emp.phone || "—"}
                   </TableCell>
                   <TableCell>{emp.role?.name || "—"}</TableCell>
+                  <TableCell>{emp.department?.name_ar || "—"}</TableCell>
                   <TableCell>
                     <StatusChip
                       label={emp.is_active ? "نشط" : "معطل"}
@@ -320,6 +334,7 @@ const EmployeesManagerTab = memo(function EmployeesManagerTab() {
         open={formOpen}
         editingEmployee={editingEmployee}
         roles={roles}
+        departments={lookups?.departments ?? []}
         isSelf={editingEmployee?.id === currentUser?.id}
         onClose={() => setFormOpen(false)}
         onSave={handleSaveEmployee}

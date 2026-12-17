@@ -23,6 +23,8 @@ const RequestsMobileFilters = memo(function RequestsMobileFilters({
   filters,
   phoneInput,
   onPhoneInputChange,
+  primaryRequestInput,
+  onPrimaryRequestInputChange,
   onFilterChange,
   onReset,
   sortValue,
@@ -43,6 +45,12 @@ const RequestsMobileFilters = memo(function RequestsMobileFilters({
   const handlePhoneSubmit = (e) => {
     e.preventDefault();
     onFilterChange("leadPhone", phoneInput.trim());
+    setOpen(false);
+  };
+
+  const handlePrimaryRequestSubmit = (e) => {
+    e.preventDefault();
+    onFilterChange("primaryRequest", primaryRequestInput.trim());
     setOpen(false);
   };
 
@@ -135,6 +143,9 @@ const RequestsMobileFilters = memo(function RequestsMobileFilters({
               phoneInput={phoneInput}
               onPhoneInputChange={onPhoneInputChange}
               onPhoneSubmit={handlePhoneSubmit}
+              primaryRequestInput={primaryRequestInput}
+              onPrimaryRequestInputChange={onPrimaryRequestInputChange}
+              onPrimaryRequestSubmit={handlePrimaryRequestSubmit}
               onFilterChange={onFilterChange}
               sortValue={sortValue}
               onSortChange={onSortChange}
@@ -159,6 +170,9 @@ const RequestsMobileFilters = memo(function RequestsMobileFilters({
             onClick={() => {
               if (phoneInput.trim() !== (filters.leadPhone || "")) {
                 onFilterChange("leadPhone", phoneInput.trim());
+              }
+              if (primaryRequestInput.trim() !== (filters.primaryRequest || "")) {
+                onFilterChange("primaryRequest", primaryRequestInput.trim());
               }
               setOpen(false);
             }}

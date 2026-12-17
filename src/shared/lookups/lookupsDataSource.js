@@ -9,6 +9,7 @@ export const fetchAllLookups = async () => {
     stageRes,
     empRes,
     activityRes,
+    deptRes,
   ] = await Promise.all([
     supabase.from("countries").select("id, name_ar").order("id"),
     supabase.from("governorates").select("id, name_ar").order("id"),
@@ -26,10 +27,11 @@ export const fetchAllLookups = async () => {
       .order("sort_order"),
     supabase
       .from("profiles")
-      .select("id, full_name")
+      .select("id, full_name, department_id")
       .eq("is_active", true)
       .order("full_name"),
     supabase.from("report_activity_types").select("id, name_ar").order("id"),
+    supabase.from("departments").select("id, name_ar, manager_id").order("id"),
   ]);
 
   if (countryRes.error) throw countryRes.error;
@@ -39,6 +41,7 @@ export const fetchAllLookups = async () => {
   if (stageRes.error) throw stageRes.error;
   if (empRes.error) throw empRes.error;
   if (activityRes.error) throw activityRes.error;
+  if (deptRes.error) throw deptRes.error;
 
   return {
     countries: countryRes.data,
@@ -48,5 +51,6 @@ export const fetchAllLookups = async () => {
     requestStages: stageRes.data,
     employees: empRes.data,
     reportActivityTypes: activityRes.data,
+    departments: deptRes.data,
   };
 };

@@ -29,6 +29,7 @@
     "recharts": "^3.11.3",
     "stylis": "^4.4.0",
     "stylis-plugin-rtl": "^2.1.1",
+    "xlsx": "^0.18.5",
     "zod": "^4.6.7"
   },
   "devDependencies": {

@@ -32,6 +32,8 @@ const INITIAL_FILTERS = {
   governorateId: "",
   centerId: "",
   organization: null,
+  departmentId: "",
+  primaryRequest: "",
   assignedTo: "",
 };
 
@@ -89,6 +91,10 @@ export default function RequestsPage() {
         : null,
       centerId: filterState.centerId ? Number(filterState.centerId) : null,
       organizationId: activeOrg?.id || null,
+      departmentId: filterState.departmentId
+        ? Number(filterState.departmentId)
+        : null,
+      primaryRequest: filterState.primaryRequest || null,
       assignedTo: filterState.assignedTo || null,
       searchQuery: searchQuery || null,
       searchMode: searchQuery ? searchMode : null,

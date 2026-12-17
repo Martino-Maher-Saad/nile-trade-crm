@@ -40,6 +40,7 @@ const LOOKUP_TABLES = [
     table: "report_activity_types",
     label: "أنشطة التقرير اليومي",
   },
+  { key: "departments", table: "departments", label: "الأقسام" },
 ];
 
 const INITIAL_FORM = {
@@ -48,6 +49,7 @@ const INITIAL_FORM = {
   prefix: "",
   governorate_id: "",
   request_type_id: "",
+  manager_id: "",
   sort_order: 1,
   is_terminal: false,
 };
@@ -85,6 +87,11 @@ const LookupsManagerTab = memo(function LookupsManagerTab() {
     [lookups?.requestTypes],
   );
 
+  const empMap = useMemo(
+    () => new Map((lookups?.employees ?? []).map((e) => [e.id, e.full_name])),
+    [lookups?.employees],
+  );
+
   const rows = useMemo(() => {
     const list = lookups?.[activeKey] ?? [];
     if (activeKey === "centers" && filterGovId) {
@@ -116,6 +123,7 @@ const LookupsManagerTab = memo(function LookupsManagerTab() {
       prefix: row.prefix || "",
       governorate_id: row.governorate_id ? String(row.governorate_id) : "",
       request_type_id: row.request_type_id ? String(row.request_type_id) : "",
+      manager_id: row.manager_id || "",
       sort_order: row.sort_order ?? 1,
       is_terminal: Boolean(row.is_terminal),
     });
@@ -147,6 +155,8 @@ const LookupsManagerTab = memo(function LookupsManagerTab() {
       payload.code = form.code.trim();
       payload.sort_order = Number(form.sort_order) || 1;
       payload.is_terminal = Boolean(form.is_terminal);
+    } else if (activeKey === "departments") {
+      payload.manager_id = form.manager_id || null;
     }
 
     try {
@@ -275,6 +285,9 @@ const LookupsManagerTab = memo(function LookupsManagerTab() {
                   <TableCell sx={{ fontWeight: 700 }}>مرحلة إغلاق؟</TableCell>
                 </>
               )}
+              {activeKey === "departments" && (
+                <TableCell sx={{ fontWeight: 700 }}>مدير القسم</TableCell>
+              )}
               <TableCell align="center" sx={{ fontWeight: 700, width: 90 }}>
                 تعديل
               </TableCell>
@@ -301,6 +314,9 @@ const LookupsManagerTab = memo(function LookupsManagerTab() {
                     <TableCell>{row.sort_order}</TableCell>
                     <TableCell>{row.is_terminal ? "نعم" : "لا"}</TableCell>
                   </>
+                )}
+                {activeKey === "departments" && (
+                  <TableCell>{empMap.get(row.manager_id) || "—"}</TableCell>
                 )}
                 <TableCell align="center">
                   <Tooltip title="تعديل">
@@ -347,6 +363,26 @@ const LookupsManagerTab = memo(function LookupsManagerTab() {
                   {(lookups?.governorates ?? []).map((g) => (
                     <MenuItem key={g.id} value={String(g.id)}>
                       {g.name_ar}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              )}
+
+              {activeKey === "departments" && (
+                <TextField
+                  select
+                  fullWidth
+                  size="small"
+                  label="مدير القسم (اختياري)"
+                  value={form.manager_id}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, manager_id: e.target.value }))
+                  }
+                >
+                  <MenuItem value="">بدون مدير</MenuItem>
+                  {(lookups?.employees ?? []).map((emp) => (
+                    <MenuItem key={emp.id} value={emp.id}>
+                      {emp.full_name}
                     </MenuItem>
                   ))}
                 </TextField>

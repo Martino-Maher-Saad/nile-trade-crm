@@ -33,10 +33,17 @@ const RequestsFilterBar = memo(function RequestsFilterBar({
   isMobile = false,
 }) {
   const [phoneInput, setPhoneInput] = useState(filters.leadPhone || "");
+  const [primaryRequestInput, setPrimaryRequestInput] = useState(
+    filters.primaryRequest || "",
+  );
 
   useEffect(() => {
     setPhoneInput(filters.leadPhone || "");
   }, [filters.leadPhone]);
+
+  useEffect(() => {
+    setPrimaryRequestInput(filters.primaryRequest || "");
+  }, [filters.primaryRequest]);
 
   const activeFiltersCount = [
     filters.leadPhone,
@@ -46,6 +53,8 @@ const RequestsFilterBar = memo(function RequestsFilterBar({
     filters.governorateId,
     filters.centerId,
     filters.organization,
+    filters.departmentId,
+    filters.primaryRequest,
     filters.assignedTo,
   ].filter(Boolean).length;
 
@@ -57,6 +66,8 @@ const RequestsFilterBar = memo(function RequestsFilterBar({
         filters={filters}
         phoneInput={phoneInput}
         onPhoneInputChange={setPhoneInput}
+        primaryRequestInput={primaryRequestInput}
+        onPrimaryRequestInputChange={setPrimaryRequestInput}
         onFilterChange={onFilterChange}
         onReset={onReset}
         sortValue={sortValue}
@@ -78,6 +89,11 @@ const RequestsFilterBar = memo(function RequestsFilterBar({
   const handlePhoneSubmit = (e) => {
     e.preventDefault();
     onFilterChange("leadPhone", phoneInput.trim());
+  };
+
+  const handlePrimaryRequestSubmit = (e) => {
+    e.preventDefault();
+    onFilterChange("primaryRequest", primaryRequestInput.trim());
   };
 
   return (
@@ -114,6 +130,9 @@ const RequestsFilterBar = memo(function RequestsFilterBar({
             phoneInput={phoneInput}
             onPhoneInputChange={setPhoneInput}
             onPhoneSubmit={handlePhoneSubmit}
+            primaryRequestInput={primaryRequestInput}
+            onPrimaryRequestInputChange={setPrimaryRequestInput}
+            onPrimaryRequestSubmit={handlePrimaryRequestSubmit}
             onFilterChange={onFilterChange}
             sortValue={sortValue}
             onSortChange={onSortChange}

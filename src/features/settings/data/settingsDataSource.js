@@ -55,3 +55,22 @@ export const invokeAdminUsers = async (payload) => {
 
   return data;
 };
+
+export const importExcelRequestsRpc = async ({
+  rows,
+  requestTypeId,
+  stageId,
+  countryId = null,
+  governorateId = null,
+}) => {
+  const { data, error } = await supabase.rpc("import_excel_requests", {
+    p_rows: rows,
+    p_request_type_id: requestTypeId,
+    p_stage_id: stageId,
+    p_country_id: countryId || null,
+    p_governorate_id: governorateId || null,
+  });
+
+  if (error) throw error;
+  return data;
+};

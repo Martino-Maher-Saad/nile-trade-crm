@@ -202,6 +202,17 @@ export const getRequestsColumns = ({ onOpenDetails } = {}) => [
     ),
   },
   {
+    field: "departmentName",
+    headerName: "القسم",
+    width: 120,
+    sortable: false,
+    renderCell: ({ value }) => (
+      <Typography variant="body2" color="text.secondary" noWrap>
+        {value || "—"}
+      </Typography>
+    ),
+  },
+  {
     field: "primaryRequest",
     headerName: "الطلب الرئيسي / الفرعي",
     minWidth: 210,
@@ -210,7 +221,7 @@ export const getRequestsColumns = ({ onOpenDetails } = {}) => [
     renderCell: ({ row }) => (
       <Box sx={{ display: "flex", flexDirection: "column", justifyContent: "center", py: 0.5 }}>
         <Typography variant="body2" fontWeight={500} noWrap>
-          {row.primaryRequest}
+          {row.primaryRequest || "—"}
         </Typography>
         {row.secondaryRequest && (
           <Typography variant="caption" color="text.secondary" noWrap>

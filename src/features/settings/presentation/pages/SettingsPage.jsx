@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Box, Paper, Tab, Tabs } from "@mui/material";
 import LookupsManagerTab from "../components/LookupsManagerTab";
 import EmployeesManagerTab from "../components/EmployeesManagerTab";
+import ExcelImportTab from "../components/ExcelImportTab";
 
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState(0);
@@ -32,11 +33,14 @@ export default function SettingsPage() {
         >
           <Tab label="إدارة القوائم المساعدة (Lookups)" />
           <Tab label="إدارة الحسابات والموظفين" />
+          <Tab label="استيراد طلبات من إكسيل" />
         </Tabs>
       </Paper>
 
       <Box sx={{ flex: 1, minHeight: 0 }}>
-        {activeTab === 0 ? <LookupsManagerTab /> : <EmployeesManagerTab />}
+        {activeTab === 0 && <LookupsManagerTab />}
+        {activeTab === 1 && <EmployeesManagerTab />}
+        {activeTab === 2 && <ExcelImportTab />}
       </Box>
     </Box>
   );

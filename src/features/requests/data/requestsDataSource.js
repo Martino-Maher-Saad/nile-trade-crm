@@ -11,6 +11,8 @@ export const fetchRequests = async ({
   countryId = null,
   governorateId = null,
   centerId = null,
+  departmentId = null,
+  primaryRequest = null,
   leadPhone = null,
   leadPhones = null,
   organizationId = null,
@@ -29,6 +31,7 @@ export const fetchRequests = async ({
       country_id,
       governorate_id,
       center_id,
+      department_id,
       address,
       location_url,
       assigned_to,
@@ -52,6 +55,8 @@ export const fetchRequests = async ({
   if (countryId) query = query.eq("country_id", countryId);
   if (governorateId) query = query.eq("governorate_id", governorateId);
   if (centerId) query = query.eq("center_id", centerId);
+  if (departmentId) query = query.eq("department_id", departmentId);
+  if (primaryRequest) query = query.ilike("primary_request", `%${primaryRequest}%`);
   if (leadPhone) query = query.ilike("lead_phone", `%${leadPhone}%`);
   if (leadPhones) query = query.in("lead_phone", leadPhones);
   if (organizationId) query = query.eq("organization_id", organizationId);

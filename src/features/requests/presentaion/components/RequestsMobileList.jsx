@@ -192,7 +192,7 @@ const RequestsMobileList = memo(function RequestsMobileList({
                       borderRadius: 1.5,
                     }}
                   >
-                    {row.primaryRequest}
+                    {row.primaryRequest || "—"}
                   </Typography>
 
                   <Divider />
@@ -203,6 +203,7 @@ const RequestsMobileList = memo(function RequestsMobileList({
                   >
                     <Typography variant="caption" color="text.secondary">
                       المسؤول: <strong>{row.assignedToName}</strong>
+                      {row.departmentId ? ` • ${row.departmentName}` : ""}
                     </Typography>
 
                     <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>

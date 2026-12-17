@@ -7,6 +7,7 @@ export const buildLookupsMaps = (lookups) => ({
   types: toMap(lookups?.requestTypes),
   stages: toMap(lookups?.requestStages),
   employees: toMap(lookups?.employees),
+  departments: toMap(lookups?.departments),
 });
 
 export const mapRequestRow = (row, maps) => {
@@ -17,6 +18,7 @@ export const mapRequestRow = (row, maps) => {
   const center = maps.centers.get(row.center_id);
   const assignee = maps.employees.get(row.assigned_to);
   const creator = maps.employees.get(row.created_by);
+  const dept = maps.departments.get(row.department_id);
 
   const prefix = type?.prefix || "REQ";
 
@@ -55,7 +57,10 @@ export const mapRequestRow = (row, maps) => {
     assignedTo: row.assigned_to,
     assignedToName: assignee?.full_name || "غير مسند",
 
-    primaryRequest: row.primary_request,
+    departmentId: row.department_id,
+    departmentName: dept?.name_ar || "—",
+
+    primaryRequest: row.primary_request || "",
     secondaryRequest: row.secondary_request || "",
     details: row.details || [],
     historyPoints: row.history_points || [],

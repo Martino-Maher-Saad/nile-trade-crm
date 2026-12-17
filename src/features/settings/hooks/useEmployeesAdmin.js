@@ -46,6 +46,7 @@ export function useEmployeesAdmin() {
     employees: employeesQuery.data?.items ?? [],
     isLoading: employeesQuery.isPending,
     isFetching: employeesQuery.isFetching,
+    error: employeesQuery.error,
     refetch: employeesQuery.refetch,
     roles: rolesQuery.data ?? [],
     createMutation,

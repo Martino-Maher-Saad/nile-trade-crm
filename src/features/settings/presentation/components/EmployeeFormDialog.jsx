@@ -21,6 +21,7 @@ const INITIAL_FORM = {
   password: "",
   phone: "",
   roleId: "",
+  departmentId: "",
   isActive: true,
 };
 
@@ -28,6 +29,7 @@ const EmployeeFormDialog = memo(function EmployeeFormDialog({
   open,
   editingEmployee = null,
   roles = [],
+  departments = [],
   isSelf = false,
   onClose,
   onSave,
@@ -47,6 +49,9 @@ const EmployeeFormDialog = memo(function EmployeeFormDialog({
         password: "",
         phone: editingEmployee.phone || "",
         roleId: editingEmployee.role?.id ? String(editingEmployee.role.id) : "",
+        departmentId: editingEmployee.department?.id
+          ? String(editingEmployee.department.id)
+          : "",
         isActive: Boolean(editingEmployee.is_active),
       });
     } else {
@@ -77,6 +82,7 @@ const EmployeeFormDialog = memo(function EmployeeFormDialog({
           password: form.password,
           phone: form.phone,
           roleId: Number(form.roleId),
+          departmentId: form.departmentId ? Number(form.departmentId) : null,
           isActive: form.isActive,
         },
         isEdit,
@@ -156,6 +162,24 @@ const EmployeeFormDialog = memo(function EmployeeFormDialog({
               {roles.map((r) => (
                 <MenuItem key={r.id} value={String(r.id)}>
                   {r.name}
+                </MenuItem>
+              ))}
+            </TextField>
+
+            <TextField
+              select
+              fullWidth
+              size="small"
+              label="القسم (اختياري)"
+              value={form.departmentId}
+              onChange={(e) =>
+                setForm((p) => ({ ...p, departmentId: e.target.value }))
+              }
+            >
+              <MenuItem value="">بدون قسم</MenuItem>
+              {departments.map((d) => (
+                <MenuItem key={d.id} value={String(d.id)}>
+                  {d.name_ar}
                 </MenuItem>
               ))}
             </TextField>

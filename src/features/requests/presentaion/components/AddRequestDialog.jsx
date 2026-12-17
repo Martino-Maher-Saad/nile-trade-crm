@@ -38,6 +38,7 @@ const INITIAL_FORM = {
   primaryRequest: "",
   secondaryRequest: "",
   assignedTo: "",
+  departmentId: "",
 };
 
 const AddRequestDialog = memo(function AddRequestDialog({
@@ -187,6 +188,7 @@ const AddRequestDialog = memo(function AddRequestDialog({
         assignedTo: canAssignOthers
           ? form.assignedTo || user?.id
           : user?.id,
+        departmentId: form.departmentId ? Number(form.departmentId) : null,
       });
       handleClose();
     } catch (err) {
@@ -410,6 +412,22 @@ const AddRequestDialog = memo(function AddRequestDialog({
                 )}
 
                 <TextField
+                  select
+                  fullWidth
+                  size="small"
+                  label="القسم (اختياري)"
+                  value={form.departmentId}
+                  onChange={(e) => handleChange("departmentId", e.target.value)}
+                >
+                  <MenuItem value="">بدون قسم</MenuItem>
+                  {(lookups?.departments ?? []).map((d) => (
+                    <MenuItem key={d.id} value={d.id}>
+                      {d.name_ar}
+                    </MenuItem>
+                  ))}
+                </TextField>
+
+                <TextField
                   fullWidth
                   size="small"
                   label="العنوان بالتفصيل (اختياري)"
@@ -432,7 +450,7 @@ const AddRequestDialog = memo(function AddRequestDialog({
                   fullWidth
                   size="small"
                   multiline
-                  minRows={2}
+                  maxRows={2}
                   label="الطلب الرئيسي *"
                   value={form.primaryRequest}
                   onChange={(e) => handleChange("primaryRequest", e.target.value)}
@@ -441,7 +459,7 @@ const AddRequestDialog = memo(function AddRequestDialog({
                   fullWidth
                   size="small"
                   multiline
-                  minRows={2}
+                  maxRows={2}
                   label="الطلب الفرعي / تفاصيل إضافية (اختياري)"
                   value={form.secondaryRequest}
                   onChange={(e) =>

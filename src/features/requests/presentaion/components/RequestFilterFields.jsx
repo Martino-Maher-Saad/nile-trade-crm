@@ -23,6 +23,9 @@ const RequestFilterFields = memo(function RequestFilterFields({
   phoneInput,
   onPhoneInputChange,
   onPhoneSubmit,
+  primaryRequestInput,
+  onPrimaryRequestInputChange,
+  onPrimaryRequestSubmit,
   onFilterChange,
   sortValue,
   onSortChange,
@@ -171,6 +174,44 @@ const RequestFilterFields = memo(function RequestFilterFields({
         value={filters.organization}
         onChange={(org) => onFilterChange("organization", org)}
       />
+
+      <TextField
+        select
+        fullWidth
+        size="small"
+        label="القسم"
+        value={filters.departmentId}
+        onChange={(e) => onFilterChange("departmentId", e.target.value)}
+      >
+        <MenuItem value="">الكل</MenuItem>
+        {(lookups?.departments ?? []).map((d) => (
+          <MenuItem key={d.id} value={d.id}>
+            {d.name_ar}
+          </MenuItem>
+        ))}
+      </TextField>
+
+      <Box component="form" onSubmit={onPrimaryRequestSubmit}>
+        <TextField
+          fullWidth
+          size="small"
+          label="الطلب الرئيسي (Enter)"
+          placeholder="معدات..."
+          value={primaryRequestInput}
+          onChange={(e) => onPrimaryRequestInputChange(e.target.value)}
+          slotProps={{
+            input: {
+              endAdornment: (
+                <InputAdornment position="end">
+                  <IconButton type="submit" size="small" edge="end">
+                    <SearchIcon fontSize="small" />
+                  </IconButton>
+                </InputAdornment>
+              ),
+            },
+          }}
+        />
+      </Box>
 
       {canViewAll && (
         <TextField

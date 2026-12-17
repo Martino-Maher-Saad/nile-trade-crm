@@ -179,6 +179,8 @@ const ReportItemsEditor = memo(function ReportItemsEditor({ items, onChange }) {
               <TextField
                 fullWidth
                 size="small"
+                multiline
+                maxRows={2}
                 label="ملخص ما تم إنجازه *"
                 placeholder="مثال: مكالمات متابعة مع 8 عملاء..."
                 value={item.summary}

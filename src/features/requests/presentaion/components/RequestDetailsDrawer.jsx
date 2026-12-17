@@ -16,6 +16,7 @@ import {
 import CloseIcon from "@mui/icons-material/Close";
 import SaveOutlinedIcon from "@mui/icons-material/SaveOutlined";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
+import { sanitizeDigitsOnly } from "../../../../core/utils/phoneUtils";
 import { useLookups } from "../../../../shared/lookups/useLookups";
 import { useAuth } from "../../../auth/context/AuthContext";
 import StatusChip from "../../../../shared/components/StatusChip";
@@ -44,8 +45,10 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
     }
     setError("");
     setForm({
+      leadPhone: request.leadPhone || "",
       leadName: request.leadName || "",
       extraPhones: request.extraPhones || [],
+      requestTypeId: String(request.requestTypeId || ""),
       stageId: String(request.stageId || ""),
       countryId: String(request.countryId || ""),
       governorateId: String(request.governorateId || ""),
@@ -59,16 +62,17 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
       primaryRequest: request.primaryRequest || "",
       secondaryRequest: request.secondaryRequest || "",
       assignedTo: request.assignedTo || "",
+      departmentId: request.departmentId ? String(request.departmentId) : "",
       note: "",
     });
   }, [request]);
 
   const stagesForType = useMemo(() => {
-    if (!request?.requestTypeId) return [];
+    if (!form?.requestTypeId) return [];
     return (lookups?.requestStages ?? []).filter(
-      (s) => s.request_type_id === request.requestTypeId,
+      (s) => s.request_type_id === Number(form.requestTypeId),
     );
-  }, [lookups?.requestStages, request?.requestTypeId]);
+  }, [lookups?.requestStages, form?.requestTypeId]);
 
   const isEgypt = useMemo(() => {
     const selected = (lookups?.countries ?? []).find(
@@ -104,8 +108,17 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
     if (!form || !request) return;
     setError("");
 
+    if (!form.leadPhone.trim()) {
+      return setError("رقم العميل الأساسي مطلوب");
+    }
     if (!form.leadName.trim()) {
       return setError("اسم العميل لا يمكن أن يكون فارغاً");
+    }
+    if (!form.requestTypeId || !form.stageId) {
+      return setError("نوع الطلب والمرحلة مطلوبان");
+    }
+    if (!form.countryId) {
+      return setError("يرجى اختيار الدولة");
     }
     if (isEgypt && !form.governorateId) {
       return setError("المحافظة مطلوبة لطلبات داخل مصر");
@@ -117,10 +130,12 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
     try {
       await onSave({
         requestId: request.id,
+        leadPhone: form.leadPhone.trim(),
         leadName: form.leadName.trim(),
         extraPhones: form.extraPhones,
+        requestTypeId: Number(form.requestTypeId),
         stageId: Number(form.stageId),
-        countryId: form.countryId ? Number(form.countryId) : null,
+        countryId: Number(form.countryId),
         governorateId: isEgypt && form.governorateId ? Number(form.governorateId) : null,
         clearGovernorate: !isEgypt && Boolean(request.governorateId),
         centerId: isEgypt && form.centerId ? Number(form.centerId) : null,
@@ -132,6 +147,8 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
         primaryRequest: form.primaryRequest.trim(),
         secondaryRequest: form.secondaryRequest.trim(),
         assignedTo: canTransfer ? form.assignedTo || null : null,
+        departmentId: form.departmentId ? Number(form.departmentId) : null,
+        clearDepartment: !form.departmentId && Boolean(request.departmentId),
         note: form.note.trim() || null,
       });
       onClose();
@@ -240,6 +257,21 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
                 <TextField
                   fullWidth
                   size="small"
+                  label="رقم العميل الأساسي *"
+                  disabled={!canEdit}
+                  value={form.leadPhone}
+                  slotProps={{ htmlInput: { inputMode: "numeric", dir: "ltr" } }}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      leadPhone: sanitizeDigitsOnly(e.target.value),
+                    }))
+                  }
+                />
+
+                <TextField
+                  fullWidth
+                  size="small"
                   label="اسم العميل *"
                   disabled={!canEdit}
                   value={form.leadName}
@@ -252,7 +284,7 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
                   select
                   fullWidth
                   size="small"
-                  label="الدولة"
+                  label="الدولة *"
                   disabled={!canEdit}
                   value={form.countryId}
                   onChange={(e) =>
@@ -316,8 +348,30 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
                   select
                   fullWidth
                   size="small"
-                  label="المرحلة"
+                  label="نوع الطلب *"
                   disabled={!canEdit}
+                  value={form.requestTypeId}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      requestTypeId: e.target.value,
+                      stageId: "",
+                    }))
+                  }
+                >
+                  {(lookups?.requestTypes ?? []).map((t) => (
+                    <MenuItem key={t.id} value={String(t.id)}>
+                      {t.name_ar}
+                    </MenuItem>
+                  ))}
+                </TextField>
+
+                <TextField
+                  select
+                  fullWidth
+                  size="small"
+                  label="المرحلة *"
+                  disabled={!canEdit || !form.requestTypeId}
                   value={form.stageId}
                   onChange={(e) =>
                     setForm((prev) => ({ ...prev, stageId: e.target.value }))
@@ -326,6 +380,25 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
                   {stagesForType.map((s) => (
                     <MenuItem key={s.id} value={String(s.id)}>
                       {s.name_ar}
+                    </MenuItem>
+                  ))}
+                </TextField>
+
+                <TextField
+                  select
+                  fullWidth
+                  size="small"
+                  label="القسم (اختياري)"
+                  disabled={!canEdit}
+                  value={form.departmentId}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, departmentId: e.target.value }))
+                  }
+                >
+                  <MenuItem value="">بدون قسم</MenuItem>
+                  {(lookups?.departments ?? []).map((d) => (
+                    <MenuItem key={d.id} value={String(d.id)}>
+                      {d.name_ar}
                     </MenuItem>
                   ))}
                 </TextField>
@@ -379,7 +452,7 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
 
               <ExtraPhonesInput
                 phones={form.extraPhones}
-                primaryPhone={request.leadPhone}
+                primaryPhone={form.leadPhone}
                 disabled={!canEdit}
                 onChange={(next) =>
                   setForm((prev) => ({ ...prev, extraPhones: next }))
@@ -420,8 +493,8 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
                   fullWidth
                   size="small"
                   multiline
-                  minRows={2}
-                  label="الطلب الرئيسي"
+                  maxRows={2}
+                  label="الطلب الرئيسي *"
                   disabled={!canEdit}
                   value={form.primaryRequest}
                   onChange={(e) =>
@@ -435,7 +508,7 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
                   fullWidth
                   size="small"
                   multiline
-                  minRows={2}
+                  maxRows={2}
                   label="الطلب الفرعي"
                   disabled={!canEdit}
                   value={form.secondaryRequest}
@@ -453,7 +526,9 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
                   <TextField
                     fullWidth
                     size="small"
-                    label="إضافة ملاحظة جديدة (تُسجل في سجل التفاصيل)"
+                    multiline
+                    maxRows={2}
+                    label="إضافة ملاحظة جديدة (تُسجل في سجل الملاحظات)"
                     value={form.note}
                     onChange={(e) =>
                       setForm((prev) => ({ ...prev, note: e.target.value }))

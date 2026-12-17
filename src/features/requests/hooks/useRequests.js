@@ -31,6 +31,8 @@ export function useRequests(filters = {}) {
       filters.centerId ||
       filters.organizationId ||
       filters.assignedTo ||
+      filters.departmentId ||
+      filters.primaryRequest ||
       filters.searchQuery,
   );
 

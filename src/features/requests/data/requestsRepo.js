@@ -76,6 +76,7 @@ export const createRequest = (form) =>
     p_location_url: form.locationUrl || null,
     p_secondary_request: form.secondaryRequest || null,
     p_assigned_to: form.assignedTo || null,
+    p_department_id: form.departmentId || null,
   });
 
 export const updateRequest = (form) =>
@@ -99,6 +100,10 @@ export const updateRequest = (form) =>
     p_extra_phones: form.extraPhones
       ? form.extraPhones.map(sanitizeDigitsOnly).filter(Boolean)
       : null,
+    p_department_id: form.departmentId ?? null,
+    p_clear_department: Boolean(form.clearDepartment),
+    p_request_type_id: form.requestTypeId ?? null,
+    p_lead_phone: form.leadPhone ? sanitizeDigitsOnly(form.leadPhone) : null,
   });
 
 export const transferRequests = (ids, targetUserId) =>

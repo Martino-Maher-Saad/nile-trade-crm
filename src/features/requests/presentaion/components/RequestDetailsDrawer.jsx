@@ -20,6 +20,7 @@ import { useLookups } from "../../../../shared/lookups/useLookups";
 import { useAuth } from "../../../auth/context/AuthContext";
 import StatusChip from "../../../../shared/components/StatusChip";
 import OrganizationAutocomplete from "./OrganizationAutocomplete";
+import ExtraPhonesInput from "./ExtraPhonesInput";
 
 const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
   request,
@@ -43,7 +44,12 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
     }
     setError("");
     setForm({
+      leadName: request.leadName || "",
+      extraPhones: request.extraPhones || [],
       stageId: String(request.stageId || ""),
+      countryId: String(request.countryId || ""),
+      governorateId: String(request.governorateId || ""),
+      centerId: request.centerId ? String(request.centerId) : "",
       organization: request.organizationId
         ? { id: request.organizationId, name: request.organizationName }
         : null,
@@ -64,6 +70,18 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
     );
   }, [lookups?.requestStages, request?.requestTypeId]);
 
+  const centersForGov = useMemo(() => {
+    if (!form?.governorateId) return [];
+    return (lookups?.centers ?? []).filter(
+      (c) => c.governorate_id === Number(form.governorateId),
+    );
+  }, [lookups?.centers, form?.governorateId]);
+
+  const reversedNotes = useMemo(
+    () => [...(request?.notes ?? [])].reverse(),
+    [request?.notes],
+  );
+
   const reversedDetails = useMemo(
     () => [...(request?.details ?? [])].reverse(),
     [request?.details],
@@ -79,6 +97,9 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
     if (!form || !request) return;
     setError("");
 
+    if (!form.leadName.trim()) {
+      return setError("اسم العميل لا يمكن أن يكون فارغاً");
+    }
     if (!form.primaryRequest.trim()) {
       return setError("الطلب الرئيسي لا يمكن أن يكون فارغاً");
     }
@@ -86,7 +107,13 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
     try {
       await onSave({
         requestId: request.id,
+        leadName: form.leadName.trim(),
+        extraPhones: form.extraPhones,
         stageId: Number(form.stageId),
+        countryId: form.countryId ? Number(form.countryId) : null,
+        governorateId: form.governorateId ? Number(form.governorateId) : null,
+        centerId: form.centerId ? Number(form.centerId) : null,
+        clearCenter: !form.centerId && Boolean(request.centerId),
         organizationId: form.organization?.id || null,
         clearOrganization: !form.organization && Boolean(request.organizationId),
         address: form.address.trim(),
@@ -110,7 +137,7 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
       slotProps={{
         paper: {
           sx: {
-            width: { xs: "100%", md: 820 },
+            width: { xs: "100%", md: 980 },
             bgcolor: "background.default",
             p: { xs: 2, md: 3 },
             pb: { xs: 5, md: 6 },
@@ -162,7 +189,7 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
                   الموقع
                 </Typography>
                 <Typography variant="body2" fontWeight={500}>
-                  {[request.governorateName, request.centerName]
+                  {[request.countryName, request.governorateName, request.centerName]
                     .filter(Boolean)
                     .join(" - ")}
                 </Typography>
@@ -199,6 +226,76 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
                   gap: 1.5,
                 }}
               >
+                <TextField
+                  fullWidth
+                  size="small"
+                  label="اسم العميل *"
+                  disabled={!canEdit}
+                  value={form.leadName}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, leadName: e.target.value }))
+                  }
+                />
+
+                <TextField
+                  select
+                  fullWidth
+                  size="small"
+                  label="الدولة"
+                  disabled={!canEdit}
+                  value={form.countryId}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, countryId: e.target.value }))
+                  }
+                >
+                  {(lookups?.countries ?? []).map((c) => (
+                    <MenuItem key={c.id} value={String(c.id)}>
+                      {c.name_ar}
+                    </MenuItem>
+                  ))}
+                </TextField>
+
+                <TextField
+                  select
+                  fullWidth
+                  size="small"
+                  label="المحافظة"
+                  disabled={!canEdit}
+                  value={form.governorateId}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      governorateId: e.target.value,
+                      centerId: "",
+                    }))
+                  }
+                >
+                  {(lookups?.governorates ?? []).map((g) => (
+                    <MenuItem key={g.id} value={String(g.id)}>
+                      {g.name_ar}
+                    </MenuItem>
+                  ))}
+                </TextField>
+
+                <TextField
+                  select
+                  fullWidth
+                  size="small"
+                  label="المركز (اختياري)"
+                  disabled={!canEdit || !form.governorateId}
+                  value={form.centerId}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, centerId: e.target.value }))
+                  }
+                >
+                  <MenuItem value="">بدون مركز</MenuItem>
+                  {centersForGov.map((c) => (
+                    <MenuItem key={c.id} value={String(c.id)}>
+                      {c.name_ar}
+                    </MenuItem>
+                  ))}
+                </TextField>
+
                 <TextField
                   select
                   fullWidth
@@ -263,6 +360,15 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
                   }
                 />
               </Box>
+
+              <ExtraPhonesInput
+                phones={form.extraPhones}
+                primaryPhone={request.leadPhone}
+                disabled={!canEdit}
+                onChange={(next) =>
+                  setForm((prev) => ({ ...prev, extraPhones: next }))
+                }
+              />
 
               <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
                 <TextField
@@ -351,14 +457,50 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
             </Stack>
           </Paper>
 
-          {/* عمودين جنب بعض: سجل التفاصيل والملاحظات | سجل المراحل والتحويلات */}
+          {/* 3 أعمدة جنب بعض: الملاحظات | تفاصيل الطلب | سجل المراحل والتحويلات */}
           <Box
             sx={{
               display: "grid",
-              gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
+              gridTemplateColumns: { xs: "1fr", md: "repeat(3, 1fr)" },
               gap: 2,
             }}
           >
+            {/* عمود الـ notes */}
+            <Paper
+              elevation={0}
+              sx={{
+                p: 2,
+                border: 1,
+                borderColor: "divider",
+                borderRadius: 2.5,
+                minHeight: { xs: 280, md: 360 },
+                maxHeight: { xs: 380, md: 480 },
+                overflowY: "auto",
+              }}
+            >
+              <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1.5 }}>
+                سجل الملاحظات ({reversedNotes.length})
+              </Typography>
+              <Stack spacing={1.25} divider={<Divider />}>
+                {reversedNotes.length === 0 ? (
+                  <Typography variant="caption" color="text.muted">
+                    لا توجد ملاحظات مسجلة
+                  </Typography>
+                ) : (
+                  reversedNotes.map((item, idx) => (
+                    <Box key={idx}>
+                      <Typography variant="body2" fontWeight={600} color="primary.main">
+                        {item.note}
+                      </Typography>
+                      <Typography variant="caption" color="text.muted">
+                        بواسطة: {item.by_name || "—"} • {item.at || "—"}
+                      </Typography>
+                    </Box>
+                  ))
+                )}
+              </Stack>
+            </Paper>
+
             {/* عمود الـ details */}
             <Paper
               elevation={0}
@@ -373,7 +515,7 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
               }}
             >
               <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1.5 }}>
-                سجل التفاصيل والملاحظات ({reversedDetails.length})
+                سجل تفاصيل الطلب ({reversedDetails.length})
               </Typography>
               <Stack spacing={1.25} divider={<Divider />}>
                 {reversedDetails.length === 0 ? (

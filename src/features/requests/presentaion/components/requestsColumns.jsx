@@ -70,25 +70,39 @@ export const getRequestsColumns = ({ onOpenDetails } = {}) => [
   {
     field: "leadPhone",
     headerName: "العميل",
-    minWidth: 165,
+    minWidth: 175,
     sortable: false,
-    renderCell: ({ row }) => (
-      <Box sx={{ display: "flex", flexDirection: "column", justifyContent: "center", py: 0.5 }}>
-        <Typography
-          variant="body2"
-          fontWeight={600}
-          sx={{ direction: "ltr", textAlign: "left", fontFamily: "Inter, sans-serif" }}
-          noWrap
-        >
-          {row.leadPhone}
-        </Typography>
-        {row.leadName && (
-          <Typography variant="caption" color="text.secondary" noWrap>
-            {row.leadName}
-          </Typography>
-        )}
-      </Box>
-    ),
+    renderCell: ({ row }) => {
+      const extraCount = row.extraPhones?.length || 0;
+      const extraTooltip = extraCount
+        ? `أرقام إضافية: ${row.extraPhones.join(" / ")}`
+        : "";
+
+      return (
+        <Box sx={{ display: "flex", flexDirection: "column", justifyContent: "center", py: 0.5 }}>
+          <Tooltip title={extraTooltip} arrow disableHoverListener={!extraCount}>
+            <Typography
+              variant="body2"
+              fontWeight={600}
+              sx={{ direction: "ltr", textAlign: "left", fontFamily: "Inter, sans-serif" }}
+              noWrap
+            >
+              {row.leadPhone}
+              {extraCount > 0 && (
+                <Box component="span" sx={{ color: "primary.main", fontSize: "0.75rem", ml: 0.5 }}>
+                  (+{extraCount})
+                </Box>
+              )}
+            </Typography>
+          </Tooltip>
+          {row.leadName && (
+            <Typography variant="caption" color="text.secondary" noWrap>
+              {row.leadName}
+            </Typography>
+          )}
+        </Box>
+      );
+    },
   },
   {
     field: "organizationName",
@@ -106,6 +120,17 @@ export const getRequestsColumns = ({ onOpenDetails } = {}) => [
           غير مربوط بمؤسسة
         </Typography>
       ),
+  },
+  {
+    field: "countryName",
+    headerName: "الدولة",
+    width: 105,
+    sortable: false,
+    renderCell: ({ value }) => (
+      <Typography variant="body2" fontWeight={500} noWrap>
+        {value || "—"}
+      </Typography>
+    ),
   },
   {
     field: "governorateName",

@@ -26,6 +26,7 @@ export function useRequests(filters = {}) {
     filters.leadPhone ||
       filters.requestTypeId ||
       filters.stageId ||
+      filters.countryId ||
       filters.governorateId ||
       filters.centerId ||
       filters.organizationId ||

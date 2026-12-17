@@ -30,6 +30,7 @@ import { useLookups } from "../../../../shared/lookups/useLookups";
 import { insertLookupRow, updateLookupRow } from "../../data/settingsDataSource";
 
 const LOOKUP_TABLES = [
+  { key: "countries", table: "countries", label: "الدول" },
   { key: "governorates", table: "governorates", label: "المحافظات" },
   { key: "centers", table: "centers", label: "المراكز" },
   { key: "requestTypes", table: "request_types", label: "أنواع الطلبات" },

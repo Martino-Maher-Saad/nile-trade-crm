@@ -8,6 +8,7 @@ export const fetchRequests = async ({
   assignedTo = null,
   requestTypeId = null,
   stageId = null,
+  countryId = null,
   governorateId = null,
   centerId = null,
   leadPhone = null,
@@ -25,6 +26,7 @@ export const fetchRequests = async ({
       stage_id,
       lead_phone,
       organization_id,
+      country_id,
       governorate_id,
       center_id,
       address,
@@ -34,10 +36,11 @@ export const fetchRequests = async ({
       secondary_request,
       details,
       history_points,
+      notes,
       last_activity_at,
       created_by,
       created_at,
-      lead:leads(primary_phone, full_name),
+      lead:leads(primary_phone, full_name, extra_phones),
       organization:organizations(id, name)
       `,
     { count: "exact" },
@@ -46,6 +49,7 @@ export const fetchRequests = async ({
   if (assignedTo) query = query.eq("assigned_to", assignedTo);
   if (requestTypeId) query = query.eq("request_type_id", requestTypeId);
   if (stageId) query = query.eq("stage_id", stageId);
+  if (countryId) query = query.eq("country_id", countryId);
   if (governorateId) query = query.eq("governorate_id", governorateId);
   if (centerId) query = query.eq("center_id", centerId);
   if (leadPhone) query = query.ilike("lead_phone", `%${leadPhone}%`);
@@ -67,7 +71,7 @@ export const fetchRequests = async ({
 export const fetchLeadByPhone = async (phone) => {
   const { data, error } = await supabase
     .from("leads")
-    .select("primary_phone, full_name, role_in_org")
+    .select("primary_phone, full_name, role_in_org, extra_phones")
     .eq("primary_phone", phone)
     .maybeSingle();
 

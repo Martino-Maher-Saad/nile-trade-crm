@@ -42,6 +42,7 @@ const RequestsFilterBar = memo(function RequestsFilterBar({
     filters.leadPhone,
     filters.requestTypeId,
     filters.stageId,
+    filters.countryId,
     filters.governorateId,
     filters.centerId,
     filters.organization,

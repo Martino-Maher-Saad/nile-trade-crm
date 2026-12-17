@@ -163,12 +163,22 @@ const RequestsMobileList = memo(function RequestsMobileList({
                         {row.leadPhone}
                       </Box>
                     </Typography>
+                    {row.extraPhones?.length > 0 && (
+                      <Typography
+                        variant="caption"
+                        color="primary.main"
+                        display="block"
+                        sx={{ fontFamily: "Inter, sans-serif" }}
+                      >
+                        أرقام إضافية: {row.extraPhones.join(" • ")}
+                      </Typography>
+                    )}
                     <Typography variant="caption" color="text.secondary" display="block">
                       {row.organizationId
                         ? row.organizationName
                         : "غير مربوط بمؤسسة"}
                       {" • "}
-                      {[row.governorateName, row.centerName]
+                      {[row.countryName, row.governorateName, row.centerName]
                         .filter(Boolean)
                         .join(" - ")}
                     </Typography>

@@ -1,6 +1,7 @@
 const toMap = (list = []) => new Map(list.map((item) => [item.id, item]));
 
 export const buildLookupsMaps = (lookups) => ({
+  countries: toMap(lookups?.countries),
   govs: toMap(lookups?.governorates),
   centers: toMap(lookups?.centers),
   types: toMap(lookups?.requestTypes),
@@ -11,6 +12,7 @@ export const buildLookupsMaps = (lookups) => ({
 export const mapRequestRow = (row, maps) => {
   const type = maps.types.get(row.request_type_id);
   const stage = maps.stages.get(row.stage_id);
+  const country = maps.countries.get(row.country_id);
   const gov = maps.govs.get(row.governorate_id);
   const center = maps.centers.get(row.center_id);
   const assignee = maps.employees.get(row.assigned_to);
@@ -33,6 +35,7 @@ export const mapRequestRow = (row, maps) => {
 
     leadPhone: row.lead_phone,
     leadName: row.lead?.full_name || "",
+    extraPhones: row.lead?.extra_phones || [],
 
     organizationId: row.organization_id,
     organizationCode: row.organization_id
@@ -40,6 +43,8 @@ export const mapRequestRow = (row, maps) => {
       : "",
     organizationName: row.organization?.name || "",
 
+    countryId: row.country_id,
+    countryName: country?.name_ar || "—",
     governorateId: row.governorate_id,
     governorateName: gov?.name_ar || "",
     centerId: row.center_id,
@@ -54,6 +59,7 @@ export const mapRequestRow = (row, maps) => {
     secondaryRequest: row.secondary_request || "",
     details: row.details || [],
     historyPoints: row.history_points || [],
+    notes: row.notes || [],
 
     lastActivityAt: row.last_activity_at,
     createdAt: row.created_at,

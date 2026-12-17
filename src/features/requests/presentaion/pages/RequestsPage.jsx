@@ -28,6 +28,7 @@ const INITIAL_FILTERS = {
   leadPhone: "",
   requestTypeId: "",
   stageId: "",
+  countryId: "",
   governorateId: "",
   centerId: "",
   organization: null,
@@ -82,6 +83,7 @@ export default function RequestsPage() {
         ? Number(filterState.requestTypeId)
         : null,
       stageId: filterState.stageId ? Number(filterState.stageId) : null,
+      countryId: filterState.countryId ? Number(filterState.countryId) : null,
       governorateId: filterState.governorateId
         ? Number(filterState.governorateId)
         : null,

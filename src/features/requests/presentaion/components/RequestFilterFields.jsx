@@ -121,6 +121,22 @@ const RequestFilterFields = memo(function RequestFilterFields({
         select
         fullWidth
         size="small"
+        label="الدولة"
+        value={filters.countryId}
+        onChange={(e) => onFilterChange("countryId", e.target.value)}
+      >
+        <MenuItem value="">الكل</MenuItem>
+        {(lookups?.countries ?? []).map((c) => (
+          <MenuItem key={c.id} value={c.id}>
+            {c.name_ar}
+          </MenuItem>
+        ))}
+      </TextField>
+
+      <TextField
+        select
+        fullWidth
+        size="small"
         label="المحافظة"
         value={filters.governorateId}
         onChange={(e) => onFilterChange("governorateId", e.target.value)}

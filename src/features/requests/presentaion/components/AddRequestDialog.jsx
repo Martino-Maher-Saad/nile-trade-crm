@@ -20,13 +20,16 @@ import { useLookups } from "../../../../shared/lookups/useLookups";
 import { useAuth } from "../../../auth/context/AuthContext";
 import { checkLeadByPhone } from "../../data/requestsRepo";
 import OrganizationAutocomplete from "./OrganizationAutocomplete";
+import ExtraPhonesInput from "./ExtraPhonesInput";
 
 const INITIAL_FORM = {
   leadPhone: "",
   leadName: "",
   roleInOrg: "",
+  extraPhones: [],
   requestTypeId: "",
   stageId: "",
+  countryId: "",
   governorateId: "",
   centerId: "",
   organization: null,
@@ -50,6 +53,14 @@ const AddRequestDialog = memo(function AddRequestDialog({
   const [form, setForm] = useState(INITIAL_FORM);
   const [leadStatus, setLeadStatus] = useState("idle"); // idle | checking | existing | new
   const [error, setError] = useState("");
+
+  const defaultCountryId = useMemo(() => {
+    const countries = lookups?.countries ?? [];
+    const egypt = countries.find((c) => c.name_ar === "مصر") || countries[0];
+    return egypt ? String(egypt.id) : "";
+  }, [lookups?.countries]);
+
+  const effectiveCountryId = form.countryId || defaultCountryId;
 
   const stagesForType = useMemo(() => {
     if (!form.requestTypeId) return [];
@@ -86,10 +97,16 @@ const AddRequestDialog = memo(function AddRequestDialog({
           ...prev,
           leadName: existing.full_name || "",
           roleInOrg: existing.role_in_org || "",
+          extraPhones: existing.extra_phones || [],
         }));
       } else {
         setLeadStatus("new");
-        setForm((prev) => ({ ...prev, leadName: "", roleInOrg: "" }));
+        setForm((prev) => ({
+          ...prev,
+          leadName: "",
+          roleInOrg: "",
+          extraPhones: [],
+        }));
       }
     } catch (err) {
       setLeadStatus("idle");
@@ -131,8 +148,8 @@ const AddRequestDialog = memo(function AddRequestDialog({
     if (!form.requestTypeId || !form.stageId) {
       return setError("نوع الطلب والمرحلة مطلوبان");
     }
-    if (!form.governorateId || !form.centerId) {
-      return setError("المحافظة والمركز مطلوبان");
+    if (!effectiveCountryId || !form.governorateId) {
+      return setError("الدولة والمحافظة مطلوبان");
     }
     if (!form.primaryRequest.trim()) {
       return setError("الطلب الرئيسي مطلوب");
@@ -143,10 +160,12 @@ const AddRequestDialog = memo(function AddRequestDialog({
         leadPhone: form.leadPhone.trim(),
         leadName: leadStatus === "new" ? form.leadName.trim() : null,
         roleInOrg: leadStatus === "new" ? form.roleInOrg.trim() : null,
+        extraPhones: leadStatus === "new" ? form.extraPhones : [],
         requestTypeId: Number(form.requestTypeId),
         stageId: Number(form.stageId),
+        countryId: Number(effectiveCountryId),
         governorateId: Number(form.governorateId),
-        centerId: Number(form.centerId),
+        centerId: form.centerId ? Number(form.centerId) : null,
         organizationId: form.organization?.id || null,
         address: form.address.trim() || null,
         locationUrl: form.locationUrl.trim() || null,
@@ -227,26 +246,34 @@ const AddRequestDialog = memo(function AddRequestDialog({
               )}
 
               {(leadStatus === "existing" || leadStatus === "new") && (
-                <Stack
-                  direction={{ xs: "column", sm: "row" }}
-                  spacing={1.5}
-                  sx={{ mt: 1.5 }}
-                >
-                  <TextField
-                    fullWidth
-                    size="small"
-                    label="اسم العميل *"
-                    value={form.leadName}
+                <Stack spacing={1.5} sx={{ mt: 1.5 }}>
+                  <Stack
+                    direction={{ xs: "column", sm: "row" }}
+                    spacing={1.5}
+                  >
+                    <TextField
+                      fullWidth
+                      size="small"
+                      label="اسم العميل *"
+                      value={form.leadName}
+                      disabled={leadStatus === "existing"}
+                      onChange={(e) => handleChange("leadName", e.target.value)}
+                    />
+                    <TextField
+                      fullWidth
+                      size="small"
+                      label="الوظيفة / الدور في المؤسسة (اختياري)"
+                      value={form.roleInOrg}
+                      disabled={leadStatus === "existing"}
+                      onChange={(e) => handleChange("roleInOrg", e.target.value)}
+                    />
+                  </Stack>
+
+                  <ExtraPhonesInput
+                    phones={form.extraPhones}
+                    primaryPhone={form.leadPhone.trim()}
                     disabled={leadStatus === "existing"}
-                    onChange={(e) => handleChange("leadName", e.target.value)}
-                  />
-                  <TextField
-                    fullWidth
-                    size="small"
-                    label="الوظيفة / الدور في المؤسسة (اختياري)"
-                    value={form.roleInOrg}
-                    disabled={leadStatus === "existing"}
-                    onChange={(e) => handleChange("roleInOrg", e.target.value)}
+                    onChange={(next) => handleChange("extraPhones", next)}
                   />
                 </Stack>
               )}
@@ -302,6 +329,21 @@ const AddRequestDialog = memo(function AddRequestDialog({
                   select
                   fullWidth
                   size="small"
+                  label="الدولة *"
+                  value={effectiveCountryId}
+                  onChange={(e) => handleChange("countryId", e.target.value)}
+                >
+                  {(lookups?.countries ?? []).map((c) => (
+                    <MenuItem key={c.id} value={String(c.id)}>
+                      {c.name_ar}
+                    </MenuItem>
+                  ))}
+                </TextField>
+
+                <TextField
+                  select
+                  fullWidth
+                  size="small"
                   label="المحافظة *"
                   value={form.governorateId}
                   onChange={(e) => handleChange("governorateId", e.target.value)}
@@ -317,11 +359,12 @@ const AddRequestDialog = memo(function AddRequestDialog({
                   select
                   fullWidth
                   size="small"
-                  label="المركز *"
+                  label="المركز (اختياري)"
                   value={form.centerId}
                   disabled={!form.governorateId}
                   onChange={(e) => handleChange("centerId", e.target.value)}
                 >
+                  <MenuItem value="">بدون مركز</MenuItem>
                   {centersForGov.map((c) => (
                     <MenuItem key={c.id} value={c.id}>
                       {c.name_ar}

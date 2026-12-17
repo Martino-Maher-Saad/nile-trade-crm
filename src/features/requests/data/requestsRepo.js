@@ -62,11 +62,15 @@ export const createRequest = (form) =>
     p_request_type_id: form.requestTypeId,
     p_stage_id: form.stageId,
     p_lead_phone: sanitizeDigitsOnly(form.leadPhone),
+    p_country_id: form.countryId,
     p_governorate_id: form.governorateId,
-    p_center_id: form.centerId,
     p_primary_request: form.primaryRequest,
+    p_center_id: form.centerId || null,
     p_lead_name: form.leadName || null,
     p_role_in_org: form.roleInOrg || null,
+    p_extra_phones: (form.extraPhones || [])
+      .map(sanitizeDigitsOnly)
+      .filter(Boolean),
     p_organization_id: form.organizationId || null,
     p_address: form.address || null,
     p_location_url: form.locationUrl || null,
@@ -78,6 +82,10 @@ export const updateRequest = (form) =>
   updateRequestRpc({
     p_request_id: form.requestId,
     p_stage_id: form.stageId ?? null,
+    p_country_id: form.countryId ?? null,
+    p_governorate_id: form.governorateId ?? null,
+    p_center_id: form.centerId ?? null,
+    p_clear_center: Boolean(form.clearCenter),
     p_organization_id: form.organizationId ?? null,
     p_clear_organization: Boolean(form.clearOrganization),
     p_address: form.address ?? null,
@@ -86,6 +94,10 @@ export const updateRequest = (form) =>
     p_secondary_request: form.secondaryRequest ?? null,
     p_assigned_to: form.assignedTo ?? null,
     p_note: form.note || null,
+    p_lead_name: form.leadName ?? null,
+    p_extra_phones: form.extraPhones
+      ? form.extraPhones.map(sanitizeDigitsOnly).filter(Boolean)
+      : null,
   });
 
 export const transferRequests = (ids, targetUserId) =>

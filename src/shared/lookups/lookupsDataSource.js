@@ -1,32 +1,38 @@
 import { supabase } from "../../core/lib/supabaseClient";
 
 export const fetchAllLookups = async () => {
-  const [govRes, centerRes, typeRes, stageRes, empRes, activityRes] =
-    await Promise.all([
-      supabase.from("governorates").select("id, name_ar").order("id"),
-      supabase
-        .from("centers")
-        .select("id, governorate_id, name_ar")
-        .order("id"),
-      supabase
-        .from("request_types")
-        .select("id, code, name_ar, prefix")
-        .order("id"),
-      supabase
-        .from("request_stages")
-        .select("id, request_type_id, code, name_ar, sort_order, is_terminal")
-        .order("sort_order"),
-      supabase
-        .from("profiles")
-        .select("id, full_name")
-        .eq("is_active", true)
-        .order("full_name"),
-      supabase
-        .from("report_activity_types")
-        .select("id, name_ar")
-        .order("id"),
-    ]);
+  const [
+    countryRes,
+    govRes,
+    centerRes,
+    typeRes,
+    stageRes,
+    empRes,
+    activityRes,
+  ] = await Promise.all([
+    supabase.from("countries").select("id, name_ar").order("id"),
+    supabase.from("governorates").select("id, name_ar").order("id"),
+    supabase
+      .from("centers")
+      .select("id, governorate_id, name_ar")
+      .order("id"),
+    supabase
+      .from("request_types")
+      .select("id, code, name_ar, prefix")
+      .order("id"),
+    supabase
+      .from("request_stages")
+      .select("id, request_type_id, code, name_ar, sort_order, is_terminal")
+      .order("sort_order"),
+    supabase
+      .from("profiles")
+      .select("id, full_name")
+      .eq("is_active", true)
+      .order("full_name"),
+    supabase.from("report_activity_types").select("id, name_ar").order("id"),
+  ]);
 
+  if (countryRes.error) throw countryRes.error;
   if (govRes.error) throw govRes.error;
   if (centerRes.error) throw centerRes.error;
   if (typeRes.error) throw typeRes.error;
@@ -35,6 +41,7 @@ export const fetchAllLookups = async () => {
   if (activityRes.error) throw activityRes.error;
 
   return {
+    countries: countryRes.data,
     governorates: govRes.data,
     centers: centerRes.data,
     requestTypes: typeRes.data,

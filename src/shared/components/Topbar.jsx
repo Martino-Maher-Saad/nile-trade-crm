@@ -12,6 +12,7 @@ import MenuIcon from "@mui/icons-material/Menu";
 import SearchIcon from "@mui/icons-material/Search";
 import CloseIcon from "@mui/icons-material/Close";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { sanitizeDigitsOnly } from "../../core/utils/phoneUtils";
 import TopbarMobileSearch from "./TopbarMobileSearch";
 
 const PAGE_TITLES = {
@@ -51,9 +52,22 @@ const Topbar = memo(function Topbar({
 
   const pageTitle = PAGE_TITLES[pathname] || "Nile Trade CRM";
 
+  const handleModeChange = (nextMode) => {
+    if (!nextMode) return;
+    setSearchMode(nextMode);
+    if (nextMode === "phone") {
+      setSearchText((prev) => sanitizeDigitsOnly(prev));
+    }
+  };
+
+  const handleTextChange = (val) => {
+    setSearchText(searchMode === "phone" ? sanitizeDigitsOnly(val) : val);
+  };
+
   const submitSearch = (e) => {
     e?.preventDefault();
-    const trimmed = searchText.trim();
+    const raw = searchMode === "phone" ? sanitizeDigitsOnly(searchText) : searchText;
+    const trimmed = raw.trim();
     if (!trimmed) {
       navigate("/requests");
       return;
@@ -129,7 +143,8 @@ const Topbar = memo(function Topbar({
 
             <InputBase
               value={searchText}
-              onChange={(e) => setSearchText(e.target.value)}
+              onChange={(e) => handleTextChange(e.target.value)}
+              inputProps={{ inputMode: searchMode === "phone" ? "numeric" : "text" }}
               placeholder={PLACEHOLDERS[searchMode]}
               sx={{ flexGrow: 1, fontSize: "0.9rem" }}
             />
@@ -145,7 +160,7 @@ const Topbar = memo(function Topbar({
             <ToggleButtonGroup
               value={searchMode}
               exclusive
-              onChange={(_, next) => next && setSearchMode(next)}
+              onChange={(_, next) => handleModeChange(next)}
               size="small"
               sx={{
                 "& .MuiToggleButton-root": {
@@ -174,9 +189,9 @@ const Topbar = memo(function Topbar({
       {isMobile && (
         <TopbarMobileSearch
           searchMode={searchMode}
-          onSearchModeChange={setSearchMode}
+          onSearchModeChange={handleModeChange}
           searchText={searchText}
-          onSearchTextChange={setSearchText}
+          onSearchTextChange={handleTextChange}
           onSubmit={submitSearch}
           onClear={handleClear}
         />

@@ -10,6 +10,7 @@ import {
   updateRequestRpc,
 } from "./requestsDataSource";
 import { normalizeArabic } from "../../../core/utils/arabicNormalizer";
+import { sanitizeDigitsOnly } from "../../../core/utils/phoneUtils";
 import { buildLookupsMaps, mapRequestRow } from "./requestsMapper";
 
 export const getRequests = async (filters, lookups) => {
@@ -18,7 +19,7 @@ export const getRequests = async (filters, lookups) => {
   if (filters.searchQuery) {
     const clean = filters.searchQuery.trim();
     if (filters.searchMode === "phone") {
-      effectiveFilters.leadPhone = clean;
+      effectiveFilters.leadPhone = sanitizeDigitsOnly(clean);
     } else if (filters.searchMode === "leadName") {
       const phones = await searchLeadPhonesByName(normalizeArabic(clean));
       if (phones.length === 0) return { items: [], totalCount: 0 };
@@ -42,7 +43,7 @@ export const getRequests = async (filters, lookups) => {
 };
 
 export const checkLeadByPhone = async (phone) => {
-  const cleanPhone = phone?.trim();
+  const cleanPhone = sanitizeDigitsOnly(phone);
   if (!cleanPhone) return null;
   return fetchLeadByPhone(cleanPhone);
 };
@@ -60,7 +61,7 @@ export const createRequest = (form) =>
   createRequestRpc({
     p_request_type_id: form.requestTypeId,
     p_stage_id: form.stageId,
-    p_lead_phone: form.leadPhone,
+    p_lead_phone: sanitizeDigitsOnly(form.leadPhone),
     p_governorate_id: form.governorateId,
     p_center_id: form.centerId,
     p_primary_request: form.primaryRequest,

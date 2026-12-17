@@ -7,6 +7,7 @@ import {
   TextField,
 } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
+import { sanitizeDigitsOnly } from "../../../../core/utils/phoneUtils";
 import { useLookups } from "../../../../shared/lookups/useLookups";
 import OrganizationAutocomplete from "./OrganizationAutocomplete";
 
@@ -53,8 +54,9 @@ const RequestFilterFields = memo(function RequestFilterFields({
           label="رقم العميل (Enter)"
           placeholder="010..."
           value={phoneInput}
-          onChange={(e) => onPhoneInputChange(e.target.value)}
+          onChange={(e) => onPhoneInputChange(sanitizeDigitsOnly(e.target.value))}
           slotProps={{
+            htmlInput: { inputMode: "numeric" },
             input: {
               endAdornment: (
                 <InputAdornment position="end">

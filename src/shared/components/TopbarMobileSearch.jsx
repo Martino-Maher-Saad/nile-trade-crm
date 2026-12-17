@@ -41,6 +41,7 @@ const TopbarMobileSearch = memo(function TopbarMobileSearch({
         value={searchText}
         onChange={(e) => onSearchTextChange(e.target.value)}
         slotProps={{
+          htmlInput: { inputMode: searchMode === "phone" ? "numeric" : "text" },
           input: {
             endAdornment: searchText ? (
               <IconButton size="small" onClick={onClear}>

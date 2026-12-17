@@ -5,6 +5,7 @@
   },
   "drawer": {
     "dashboard": "لوحة التحكم",
+
     "leads": "العملاء",
     "organizations": "المؤسسات والمصانع",
     "requests": "سجل الطلبات",

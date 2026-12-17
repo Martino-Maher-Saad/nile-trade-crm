@@ -14,6 +14,7 @@ import {
   Typography,
 } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
+import { sanitizeDigitsOnly } from "../../../../core/utils/phoneUtils";
 import ResponsiveDialog from "../../../../shared/components/ResponsiveDialog";
 import { useLookups } from "../../../../shared/lookups/useLookups";
 import { useAuth } from "../../../auth/context/AuthContext";
@@ -187,7 +188,10 @@ const AddRequestDialog = memo(function AddRequestDialog({
                   label="رقم تليفون العميل *"
                   placeholder="01xxxxxxxxx"
                   value={form.leadPhone}
-                  onChange={(e) => handleChange("leadPhone", e.target.value)}
+                  slotProps={{ htmlInput: { inputMode: "numeric" } }}
+                  onChange={(e) =>
+                    handleChange("leadPhone", sanitizeDigitsOnly(e.target.value))
+                  }
                   onBlur={() => {
                     if (form.leadPhone.trim() && leadStatus === "idle") {
                       handleCheckPhone();

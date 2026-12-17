@@ -61,6 +61,12 @@ const AddRequestDialog = memo(function AddRequestDialog({
   }, [lookups?.countries]);
 
   const effectiveCountryId = form.countryId || defaultCountryId;
+  const isEgypt = useMemo(() => {
+    const selected = (lookups?.countries ?? []).find(
+      (c) => String(c.id) === String(effectiveCountryId),
+    );
+    return selected?.name_ar === "مصر";
+  }, [lookups?.countries, effectiveCountryId]);
 
   const stagesForType = useMemo(() => {
     if (!form.requestTypeId) return [];
@@ -126,6 +132,10 @@ const AddRequestDialog = memo(function AddRequestDialog({
         );
         next.stageId = firstStage ? String(firstStage.id) : "";
       }
+      if (key === "countryId") {
+        next.governorateId = "";
+        next.centerId = "";
+      }
       if (key === "governorateId") {
         next.centerId = "";
       }
@@ -148,8 +158,11 @@ const AddRequestDialog = memo(function AddRequestDialog({
     if (!form.requestTypeId || !form.stageId) {
       return setError("نوع الطلب والمرحلة مطلوبان");
     }
-    if (!effectiveCountryId || !form.governorateId) {
-      return setError("الدولة والمحافظة مطلوبان");
+    if (!effectiveCountryId) {
+      return setError("يرجى اختيار الدولة");
+    }
+    if (isEgypt && !form.governorateId) {
+      return setError("المحافظة مطلوبة لطلبات داخل مصر");
     }
     if (!form.primaryRequest.trim()) {
       return setError("الطلب الرئيسي مطلوب");
@@ -164,8 +177,8 @@ const AddRequestDialog = memo(function AddRequestDialog({
         requestTypeId: Number(form.requestTypeId),
         stageId: Number(form.stageId),
         countryId: Number(effectiveCountryId),
-        governorateId: Number(form.governorateId),
-        centerId: form.centerId ? Number(form.centerId) : null,
+        governorateId: isEgypt && form.governorateId ? Number(form.governorateId) : null,
+        centerId: isEgypt && form.centerId ? Number(form.centerId) : null,
         organizationId: form.organization?.id || null,
         address: form.address.trim() || null,
         locationUrl: form.locationUrl.trim() || null,
@@ -344,8 +357,9 @@ const AddRequestDialog = memo(function AddRequestDialog({
                   select
                   fullWidth
                   size="small"
-                  label="المحافظة *"
-                  value={form.governorateId}
+                  label={isEgypt ? "المحافظة *" : "المحافظة (لمصر فقط)"}
+                  value={isEgypt ? form.governorateId : ""}
+                  disabled={!isEgypt}
                   onChange={(e) => handleChange("governorateId", e.target.value)}
                 >
                   {(lookups?.governorates ?? []).map((g) => (
@@ -360,8 +374,8 @@ const AddRequestDialog = memo(function AddRequestDialog({
                   fullWidth
                   size="small"
                   label="المركز (اختياري)"
-                  value={form.centerId}
-                  disabled={!form.governorateId}
+                  value={isEgypt ? form.centerId : ""}
+                  disabled={!isEgypt || !form.governorateId}
                   onChange={(e) => handleChange("centerId", e.target.value)}
                 >
                   <MenuItem value="">بدون مركز</MenuItem>

@@ -70,12 +70,19 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
     );
   }, [lookups?.requestStages, request?.requestTypeId]);
 
+  const isEgypt = useMemo(() => {
+    const selected = (lookups?.countries ?? []).find(
+      (c) => String(c.id) === String(form?.countryId),
+    );
+    return selected?.name_ar === "مصر";
+  }, [lookups?.countries, form?.countryId]);
+
   const centersForGov = useMemo(() => {
-    if (!form?.governorateId) return [];
+    if (!isEgypt || !form?.governorateId) return [];
     return (lookups?.centers ?? []).filter(
       (c) => c.governorate_id === Number(form.governorateId),
     );
-  }, [lookups?.centers, form?.governorateId]);
+  }, [lookups?.centers, isEgypt, form?.governorateId]);
 
   const reversedNotes = useMemo(
     () => [...(request?.notes ?? [])].reverse(),
@@ -100,6 +107,9 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
     if (!form.leadName.trim()) {
       return setError("اسم العميل لا يمكن أن يكون فارغاً");
     }
+    if (isEgypt && !form.governorateId) {
+      return setError("المحافظة مطلوبة لطلبات داخل مصر");
+    }
     if (!form.primaryRequest.trim()) {
       return setError("الطلب الرئيسي لا يمكن أن يكون فارغاً");
     }
@@ -111,9 +121,10 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
         extraPhones: form.extraPhones,
         stageId: Number(form.stageId),
         countryId: form.countryId ? Number(form.countryId) : null,
-        governorateId: form.governorateId ? Number(form.governorateId) : null,
-        centerId: form.centerId ? Number(form.centerId) : null,
-        clearCenter: !form.centerId && Boolean(request.centerId),
+        governorateId: isEgypt && form.governorateId ? Number(form.governorateId) : null,
+        clearGovernorate: !isEgypt && Boolean(request.governorateId),
+        centerId: isEgypt && form.centerId ? Number(form.centerId) : null,
+        clearCenter: (!isEgypt || !form.centerId) && Boolean(request.centerId),
         organizationId: form.organization?.id || null,
         clearOrganization: !form.organization && Boolean(request.organizationId),
         address: form.address.trim(),
@@ -245,7 +256,12 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
                   disabled={!canEdit}
                   value={form.countryId}
                   onChange={(e) =>
-                    setForm((prev) => ({ ...prev, countryId: e.target.value }))
+                    setForm((prev) => ({
+                      ...prev,
+                      countryId: e.target.value,
+                      governorateId: "",
+                      centerId: "",
+                    }))
                   }
                 >
                   {(lookups?.countries ?? []).map((c) => (
@@ -259,9 +275,9 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
                   select
                   fullWidth
                   size="small"
-                  label="المحافظة"
-                  disabled={!canEdit}
-                  value={form.governorateId}
+                  label={isEgypt ? "المحافظة *" : "المحافظة (لمصر فقط)"}
+                  disabled={!canEdit || !isEgypt}
+                  value={isEgypt ? form.governorateId : ""}
                   onChange={(e) =>
                     setForm((prev) => ({
                       ...prev,
@@ -282,8 +298,8 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
                   fullWidth
                   size="small"
                   label="المركز (اختياري)"
-                  disabled={!canEdit || !form.governorateId}
-                  value={form.centerId}
+                  disabled={!canEdit || !isEgypt || !form.governorateId}
+                  value={isEgypt ? form.centerId : ""}
                   onChange={(e) =>
                     setForm((prev) => ({ ...prev, centerId: e.target.value }))
                   }

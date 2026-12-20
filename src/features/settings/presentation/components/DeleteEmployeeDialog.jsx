@@ -45,7 +45,7 @@ const DeleteEmployeeDialog = memo(function DeleteEmployeeDialog({
     if (!confirmed) return;
 
     try {
-      await onConfirm({ userId: employee.id, targetUserId });
+      await onConfirm({ userId: employee.id, transferToUserId: targetUserId });
       onClose();
     } catch (err) {
       setError(err.message || "تعذر حذف الحساب");

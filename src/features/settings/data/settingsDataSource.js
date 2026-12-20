@@ -74,3 +74,15 @@ export const importExcelRequestsRpc = async ({
   if (error) throw error;
   return data;
 };
+
+export const saveImportAliasesRpc = async ({
+  employeeAliases = [],
+  departmentAliases = [],
+}) => {
+  const { error } = await supabase.rpc("save_import_aliases", {
+    p_employee_aliases: employeeAliases,
+    p_department_aliases: departmentAliases,
+  });
+
+  if (error) throw error;
+};

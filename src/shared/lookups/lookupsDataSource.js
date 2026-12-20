@@ -27,11 +27,14 @@ export const fetchAllLookups = async () => {
       .order("sort_order"),
     supabase
       .from("profiles")
-      .select("id, full_name, department_id")
+      .select("id, full_name, department_id, aliases")
       .eq("is_active", true)
       .order("full_name"),
     supabase.from("report_activity_types").select("id, name_ar").order("id"),
-    supabase.from("departments").select("id, name_ar, manager_id").order("id"),
+    supabase
+      .from("departments")
+      .select("id, name_ar, manager_id, aliases")
+      .order("id"),
   ]);
 
   if (countryRes.error) throw countryRes.error;

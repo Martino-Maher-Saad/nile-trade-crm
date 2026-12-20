@@ -87,14 +87,19 @@ export const autoDetectColumns = (headers = []) => {
   return mapping;
 };
 
+/**
+ * Exact match only (after Arabic normalization) against the primary name
+ * or any saved alias in `candidate.aliases`.
+ */
 export const autoMatchByName = (rawName, candidates = [], nameKey = "name_ar") => {
   const target = normalizeArabic(rawName);
   if (!target) return "";
-  const exact = candidates.find((c) => normalizeArabic(c[nameKey]) === target);
-  if (exact) return String(exact.id);
-  const partial = candidates.find((c) => {
-    const cand = normalizeArabic(c[nameKey]);
-    return cand && (cand.includes(target) || target.includes(cand));
+
+  const matched = candidates.find((c) => {
+    if (normalizeArabic(c[nameKey]) === target) return true;
+    const aliases = Array.isArray(c.aliases) ? c.aliases : [];
+    return aliases.some((alias) => normalizeArabic(alias) === target);
   });
-  return partial ? String(partial.id) : "";
+
+  return matched ? String(matched.id) : "";
 };

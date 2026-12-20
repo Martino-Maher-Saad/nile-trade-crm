@@ -34,6 +34,7 @@ import { useEmployeesAdmin } from "../../hooks/useEmployeesAdmin";
 import {
   importExcelRequestsRpc,
   insertLookupRow,
+  saveImportAliasesRpc,
 } from "../../data/settingsDataSource";
 import {
   autoDetectColumns,
@@ -175,12 +176,12 @@ const ExcelImportTab = memo(function ExcelImportTab() {
       }
 
       const mappedAssignee = rawAssignee
-        ? assigneeMap[rawAssignee] ?? defaults.assigneeId ?? ""
-        : defaults.assigneeId ?? "";
+        ? assigneeMap[rawAssignee] || defaults.assigneeId || ""
+        : defaults.assigneeId || "";
 
       const mappedDept = rawDept
-        ? departmentMap[rawDept] ?? defaults.departmentId ?? ""
-        : defaults.departmentId ?? "";
+        ? departmentMap[rawDept] || defaults.departmentId || ""
+        : defaults.departmentId || "";
 
       valid.push({
         lead_phone: primaryPhone,
@@ -274,6 +275,12 @@ const ExcelImportTab = memo(function ExcelImportTab() {
     if (!defaults.requestTypeId || !defaults.stageId) {
       return setError("يرجى اختيار نوع الطلب والمرحلة الافتراضية أولاً");
     }
+    if (!defaults.assigneeId) {
+      return setError("يرجى اختيار الموظف الافتراضي أولاً");
+    }
+    if (!defaults.departmentId) {
+      return setError("يرجى اختيار القسم الافتراضي أولاً");
+    }
     if (!colMap.phone) {
       return setError("يرجى تحديد عمود رقم التليفون");
     }
@@ -287,6 +294,39 @@ const ExcelImportTab = memo(function ExcelImportTab() {
     let totalSkipped = skippedRows.length;
 
     try {
+      // حفظ أي أسماء بديلة (aliases) جديدة ربطها المستخدم يدوياً للموظفين والأقسام
+      const newEmployeeAliases = uniqueAssignees
+        .filter((rawName) => {
+          const mappedId = assigneeMap[rawName];
+          if (!mappedId) return false;
+          const alreadyKnown = autoMatchByName(rawName, employees, "full_name");
+          return !alreadyKnown;
+        })
+        .map((rawName) => ({
+          id: assigneeMap[rawName],
+          alias: rawName,
+        }));
+
+      const newDepartmentAliases = uniqueDepartments
+        .filter((rawDept) => {
+          const mappedId = departmentMap[rawDept];
+          if (!mappedId) return false;
+          const alreadyKnown = autoMatchByName(rawDept, departments, "name_ar");
+          return !alreadyKnown;
+        })
+        .map((rawDept) => ({
+          id: Number(departmentMap[rawDept]),
+          alias: rawDept,
+        }));
+
+      if (newEmployeeAliases.length > 0 || newDepartmentAliases.length > 0) {
+        await saveImportAliasesRpc({
+          employeeAliases: newEmployeeAliases,
+          departmentAliases: newDepartmentAliases,
+        });
+        queryClient.invalidateQueries({ queryKey: ["lookups"] });
+      }
+
       for (let i = 0; i < validRows.length; i += BATCH_SIZE) {
         const batch = validRows.slice(i, i + BATCH_SIZE);
         const res = await importExcelRequestsRpc({
@@ -569,13 +609,13 @@ const ExcelImportTab = memo(function ExcelImportTab() {
                 select
                 fullWidth
                 size="small"
-                label="الموظف الافتراضي (عند فراغ الخانة)"
+                label="الموظف الافتراضي *"
                 value={defaults.assigneeId}
                 onChange={(e) =>
                   setDefaults((p) => ({ ...p, assigneeId: e.target.value }))
                 }
               >
-                <MenuItem value="">بدون تعيين</MenuItem>
+                <MenuItem value="">— اختر موظفاً —</MenuItem>
                 {employees.map((emp) => (
                   <MenuItem key={emp.id} value={emp.id}>
                     {emp.full_name}
@@ -587,13 +627,13 @@ const ExcelImportTab = memo(function ExcelImportTab() {
                 select
                 fullWidth
                 size="small"
-                label="القسم الافتراضي (عند فراغ الخانة)"
+                label="القسم الافتراضي *"
                 value={defaults.departmentId}
                 onChange={(e) =>
                   setDefaults((p) => ({ ...p, departmentId: e.target.value }))
                 }
               >
-                <MenuItem value="">بدون قسم</MenuItem>
+                <MenuItem value="">— اختر قسماً —</MenuItem>
                 {departments.map((d) => (
                   <MenuItem key={d.id} value={String(d.id)}>
                     {d.name_ar}

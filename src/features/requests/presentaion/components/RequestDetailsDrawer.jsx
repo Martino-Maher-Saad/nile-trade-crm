@@ -23,6 +23,19 @@ import StatusChip from "../../../../shared/components/StatusChip";
 import OrganizationAutocomplete from "./OrganizationAutocomplete";
 import ExtraPhonesInput from "./ExtraPhonesInput";
 
+const formatLogDate = (value) => {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat("ar-EG", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
+};
+
 const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
   request,
   onClose,
@@ -579,14 +592,22 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
                   </Typography>
                 ) : (
                   reversedNotes.map((item, idx) => (
-                    <Box key={idx}>
-                      <Typography variant="body2" fontWeight={600} color="primary.main">
-                        {item.note}
+                    <Stack key={idx} spacing={0.25}>
+                      <Typography
+                        variant="body2"
+                        fontWeight={600}
+                        color="primary.main"
+                        sx={{ whiteSpace: "pre-line" }}
+                      >
+                        {item.note || item.text || "—"}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        بواسطة: {item.by_name || item.by || "—"}
                       </Typography>
                       <Typography variant="caption" color="text.muted">
-                        بواسطة: {item.by_name || "—"} • {item.at || "—"}
+                        التاريخ: {formatLogDate(item.at)}
                       </Typography>
-                    </Box>
+                    </Stack>
                   ))
                 )}
               </Stack>
@@ -615,26 +636,41 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
                   </Typography>
                 ) : (
                   reversedDetails.map((item, idx) => (
-                    <Box key={idx}>
+                    <Stack key={idx} spacing={0.25}>
                       {item.note && (
-                        <Typography variant="body2" fontWeight={600} color="primary.main">
+                        <Typography
+                          variant="body2"
+                          fontWeight={600}
+                          color="primary.main"
+                          sx={{ whiteSpace: "pre-line" }}
+                        >
                           ملاحظة: {item.note}
                         </Typography>
                       )}
                       {item.primary_request && (
-                        <Typography variant="body2">
-                          الرئيسي: {item.primary_request}
+                        <Typography
+                          variant="body2"
+                          sx={{ whiteSpace: "pre-line" }}
+                        >
+                          الرئيسي (قبل التحديث): {item.primary_request}
                         </Typography>
                       )}
                       {item.secondary_request && (
-                        <Typography variant="caption" color="text.secondary" display="block">
-                          الفرعي: {item.secondary_request}
+                        <Typography
+                          variant="body2"
+                          color="text.secondary"
+                          sx={{ whiteSpace: "pre-line" }}
+                        >
+                          الفرعي (قبل التحديث): {item.secondary_request}
                         </Typography>
                       )}
-                      <Typography variant="caption" color="text.muted">
-                        بواسطة: {item.by_name || "—"} • {item.at || "—"}
+                      <Typography variant="caption" color="text.secondary">
+                        بواسطة: {item.by_name || item.by || "—"}
                       </Typography>
-                    </Box>
+                      <Typography variant="caption" color="text.muted">
+                        التاريخ: {formatLogDate(item.at)}
+                      </Typography>
+                    </Stack>
                   ))
                 )}
               </Stack>
@@ -663,14 +699,17 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
                   </Typography>
                 ) : (
                   reversedHistory.map((item, idx) => (
-                    <Box key={idx}>
+                    <Stack key={idx} spacing={0.25}>
                       <Typography variant="body2" fontWeight={600}>
-                        {item.stage_name || item.note || "تحديث"}
+                        {item.stage_name || item.label || item.note || "تحديث"}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        بواسطة: {item.by_name || item.by || "—"}
                       </Typography>
                       <Typography variant="caption" color="text.muted">
-                        بواسطة: {item.by_name || "—"} • {item.at || "—"}
+                        التاريخ: {formatLogDate(item.at)}
                       </Typography>
-                    </Box>
+                    </Stack>
                   ))
                 )}
               </Stack>

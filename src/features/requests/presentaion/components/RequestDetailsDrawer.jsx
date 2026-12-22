@@ -116,9 +116,45 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
     [request?.historyPoints],
   );
 
+  const hasChanges = useMemo(() => {
+    if (!form || !request) return false;
+
+    const origExtra = (request.extraPhones || []).map((p) => String(p).trim()).filter(Boolean);
+    const currExtra = (form.extraPhones || []).map((p) => String(p).trim()).filter(Boolean);
+    const extraChanged =
+      origExtra.length !== currExtra.length ||
+      origExtra.some((p, i) => p !== currExtra[i]);
+
+    const effectiveGov = isEgypt ? form.governorateId : "";
+    const effectiveCenter = isEgypt ? form.centerId : "";
+
+    return (
+      Boolean(form.note.trim()) ||
+      extraChanged ||
+      form.leadPhone.trim() !== (request.leadPhone || "") ||
+      form.leadName.trim() !== (request.leadName || "") ||
+      form.requestTypeId !== String(request.requestTypeId || "") ||
+      form.stageId !== String(request.stageId || "") ||
+      form.countryId !== String(request.countryId || "") ||
+      effectiveGov !== String(request.governorateId || "") ||
+      effectiveCenter !== (request.centerId ? String(request.centerId) : "") ||
+      (form.organization?.id || null) !== (request.organizationId || null) ||
+      (form.departmentId || "") !== (request.departmentId ? String(request.departmentId) : "") ||
+      form.address.trim() !== (request.address || "") ||
+      form.locationUrl.trim() !== (request.locationUrl || "") ||
+      form.primaryRequest.trim() !== (request.primaryRequest || "") ||
+      form.secondaryRequest.trim() !== (request.secondaryRequest || "") ||
+      (canTransfer && (form.assignedTo || "") !== (request.assignedTo || ""))
+    );
+  }, [form, request, isEgypt, canTransfer]);
+
   const handleSave = async (e) => {
     e.preventDefault();
     if (!form || !request) return;
+    if (!hasChanges) {
+      onClose();
+      return;
+    }
     setError("");
 
     if (!form.leadPhone.trim()) {
@@ -550,7 +586,7 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
                   <Button
                     type="submit"
                     variant="contained"
-                    disabled={saving}
+                    disabled={saving || !hasChanges}
                     startIcon={<SaveOutlinedIcon />}
                     sx={{ minWidth: 160 }}
                   >

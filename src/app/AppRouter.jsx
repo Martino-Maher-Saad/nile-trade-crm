@@ -4,6 +4,7 @@ import ProtectedRoute from "./ProtectedRoute";
 import Layout from "../shared/layout/Layout";
 import LoginPage from "../features/auth/ui/LoginPage";
 import RequestsPage from "../features/requests/presentaion/pages/RequestsPage";
+import RemindersPage from "../features/reminders/presentation/pages/RemindersPage";
 import OrganizationsPage from "../features/organizations/presentation/pages/OrganizationsPage";
 import DailyReportsPage from "../features/daily-reports/presentation/pages/DailyReportsPage";
 import AdminReportsPage from "../features/admin-reports/presentation/pages/AdminReportsPage";
@@ -52,6 +53,12 @@ export default function AppRouter() {
             element={<ProtectedRoute allowedRoles={ROUTE_ROLES.requests} />}
           >
             <Route path="/requests" element={<RequestsPage />} />
+          </Route>
+
+          <Route
+            element={<ProtectedRoute allowedRoles={ROUTE_ROLES.reminders} />}
+          >
+            <Route path="/reminders" element={<RemindersPage />} />
           </Route>
 
           <Route

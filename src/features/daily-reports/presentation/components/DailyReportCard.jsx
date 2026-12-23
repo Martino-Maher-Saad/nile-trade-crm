@@ -26,6 +26,8 @@ const ACTION_LABELS = {
   request_details_updated: "تعديل تفاصيل طلب",
   requests_transferred: "تحويل طلبات",
   requests_cloned: "نسخ طلبات",
+  call_clicked: "اتصال تليفون",
+  whatsapp_clicked: "مراسلة واتساب",
 };
 
 const STATUS_MAP = {
@@ -212,6 +214,22 @@ const DailyReportCard = memo(function DailyReportCard({
                   size="small"
                   variant="outlined"
                   label={`نسخ: ${sys.counts.requests_cloned}`}
+                />
+              )}
+              {sys.counts.call_clicked > 0 && (
+                <Chip
+                  size="small"
+                  color="primary"
+                  variant="outlined"
+                  label={`مكالمات: ${sys.counts.call_clicked}`}
+                />
+              )}
+              {sys.counts.whatsapp_clicked > 0 && (
+                <Chip
+                  size="small"
+                  color="success"
+                  variant="outlined"
+                  label={`واتساب: ${sys.counts.whatsapp_clicked}`}
                 />
               )}
             </Stack>

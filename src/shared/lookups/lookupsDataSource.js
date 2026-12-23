@@ -10,6 +10,7 @@ export const fetchAllLookups = async () => {
     empRes,
     activityRes,
     deptRes,
+    empDeptRes,
   ] = await Promise.all([
     supabase.from("countries").select("id, name_ar").order("id"),
     supabase.from("governorates").select("id, name_ar").order("id"),
@@ -35,6 +36,7 @@ export const fetchAllLookups = async () => {
       .from("departments")
       .select("id, name_ar, manager_id, aliases")
       .order("id"),
+    supabase.from("employee_departments").select("user_id, department_id"),
   ]);
 
   if (countryRes.error) throw countryRes.error;
@@ -45,6 +47,20 @@ export const fetchAllLookups = async () => {
   if (empRes.error) throw empRes.error;
   if (activityRes.error) throw activityRes.error;
   if (deptRes.error) throw deptRes.error;
+  if (empDeptRes.error) throw empDeptRes.error;
+
+  const empDeptMap = new Map();
+  for (const row of empDeptRes.data ?? []) {
+    if (!empDeptMap.has(row.user_id)) empDeptMap.set(row.user_id, []);
+    empDeptMap.get(row.user_id).push(row.department_id);
+  }
+
+  const employees = (empRes.data ?? []).map((emp) => {
+    const linked = empDeptMap.get(emp.id) ?? [];
+    const department_ids =
+      linked.length > 0 ? linked : emp.department_id ? [emp.department_id] : [];
+    return { ...emp, department_ids };
+  });
 
   return {
     countries: countryRes.data,
@@ -52,7 +68,7 @@ export const fetchAllLookups = async () => {
     centers: centerRes.data,
     requestTypes: typeRes.data,
     requestStages: stageRes.data,
-    employees: empRes.data,
+    employees,
     reportActivityTypes: activityRes.data,
     departments: deptRes.data,
   };

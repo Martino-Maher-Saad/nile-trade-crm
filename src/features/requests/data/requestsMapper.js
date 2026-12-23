@@ -62,6 +62,8 @@ export const mapRequestRow = (row, maps) => {
 
     primaryRequest: row.primary_request || "",
     secondaryRequest: row.secondary_request || "",
+    reminderAt: row.reminder_at || "",
+    reminderNote: row.reminder_note || "",
     details: row.details || [],
     historyPoints: row.history_points || [],
     notes: row.notes || [],

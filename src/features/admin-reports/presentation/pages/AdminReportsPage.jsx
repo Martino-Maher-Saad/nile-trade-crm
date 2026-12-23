@@ -328,6 +328,8 @@ export default function AdminReportsPage() {
               <Chip size="small" label={`تعديل تفاصيل: ${cs.counts.request_details_updated}`} />
               <Chip size="small" color="warning" label={`تحويلات: ${cs.counts.requests_transferred}`} />
               <Chip size="small" label={`نسخ: ${cs.counts.requests_cloned}`} />
+              <Chip size="small" color="primary" variant="outlined" label={`مكالمات: ${cs.counts.call_clicked}`} />
+              <Chip size="small" color="success" variant="outlined" label={`واتساب: ${cs.counts.whatsapp_clicked}`} />
             </Stack>
           </Paper>
 

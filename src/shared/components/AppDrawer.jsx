@@ -17,6 +17,7 @@ import {
 import DashboardOutlinedIcon from "@mui/icons-material/DashboardOutlined";
 import BusinessOutlinedIcon from "@mui/icons-material/BusinessOutlined";
 import AssignmentOutlinedIcon from "@mui/icons-material/AssignmentOutlined";
+import NotificationsActiveOutlinedIcon from "@mui/icons-material/NotificationsActiveOutlined";
 import EventNoteOutlinedIcon from "@mui/icons-material/EventNoteOutlined";
 import AssessmentOutlinedIcon from "@mui/icons-material/AssessmentOutlined";
 import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
@@ -48,6 +49,12 @@ const AppDrawer = memo(function AppDrawer({ open, onToggle, isMobile = false }) 
         label: t("drawer.requests"),
         icon: <AssignmentOutlinedIcon fontSize="small" />,
         roles: ROUTE_ROLES.requests,
+      },
+      {
+        path: "/reminders",
+        label: t("drawer.reminders"),
+        icon: <NotificationsActiveOutlinedIcon fontSize="small" />,
+        roles: ROUTE_ROLES.reminders,
       },
       {
         path: "/organizations",

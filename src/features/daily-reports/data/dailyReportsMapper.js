@@ -29,6 +29,8 @@ export const summarizeSystemActions = (actions = []) => {
     request_details_updated: 0,
     requests_transferred: 0,
     requests_cloned: 0,
+    call_clicked: 0,
+    whatsapp_clicked: 0,
   };
 
   for (const act of sorted) {

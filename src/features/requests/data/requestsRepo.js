@@ -7,6 +7,7 @@ import {
   fetchRequests,
   searchLeadPhonesByName,
   searchOrganizations,
+  setRequestReminderRpc,
   transferRequestsRpc,
   transferRequestsToDepartmentRpc,
   updateRequestRpc,
@@ -155,3 +156,5 @@ export const cloneRequests = (ids, targetUserId) =>
   cloneRequestsRpc(ids, targetUserId);
 
 export const deleteRequests = (ids) => deleteRequestsByIds(ids);
+
+export const setRequestReminder = (payload) => setRequestReminderRpc(payload);

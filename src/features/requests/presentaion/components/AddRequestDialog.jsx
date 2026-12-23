@@ -73,10 +73,28 @@ const AddRequestDialog = memo(function AddRequestDialog({
     [lookups?.employees, effectiveAssignedTo],
   );
 
+  const assigneeDeptIds = useMemo(() => {
+    if (!effectiveAssignee) return [];
+    if (effectiveAssignee.department_ids?.length > 0) {
+      return effectiveAssignee.department_ids;
+    }
+    return effectiveAssignee.department_id
+      ? [effectiveAssignee.department_id]
+      : [];
+  }, [effectiveAssignee]);
+
+  const deptOptions = useMemo(() => {
+    const all = lookups?.departments ?? [];
+    if (assigneeDeptIds.length > 1) {
+      return all.filter((d) => assigneeDeptIds.includes(d.id));
+    }
+    return all;
+  }, [lookups?.departments, assigneeDeptIds]);
+
   const effectiveDepartmentId = deptManuallySet
     ? form.departmentId
-    : effectiveAssignee?.department_id
-      ? String(effectiveAssignee.department_id)
+    : assigneeDeptIds.length === 1
+      ? String(assigneeDeptIds[0])
       : "";
 
   const defaultCountryId = useMemo(() => {
@@ -226,7 +244,7 @@ const AddRequestDialog = memo(function AddRequestDialog({
     if (!form.primaryRequest.trim()) {
       return setError("الطلب الرئيسي مطلوب");
     }
-    if (!effectiveAssignee?.department_id && !effectiveDepartmentId) {
+    if (assigneeDeptIds.length !== 1 && !effectiveDepartmentId) {
       return setError("يرجى اختيار القسم لهذا الطلب");
     }
 
@@ -478,7 +496,7 @@ const AddRequestDialog = memo(function AddRequestDialog({
                   fullWidth
                   size="small"
                   label={
-                    effectiveAssignee?.department_id
+                    assigneeDeptIds.length === 1
                       ? "القسم (مرتبط بالموظف تلقائياً)"
                       : "القسم *"
                   }
@@ -488,10 +506,7 @@ const AddRequestDialog = memo(function AddRequestDialog({
                     handleChange("departmentId", e.target.value);
                   }}
                 >
-                  {effectiveAssignee?.department_id && (
-                    <MenuItem value="">بدون قسم</MenuItem>
-                  )}
-                  {(lookups?.departments ?? []).map((d) => (
+                  {deptOptions.map((d) => (
                     <MenuItem key={d.id} value={String(d.id)}>
                       {d.name_ar}
                     </MenuItem>

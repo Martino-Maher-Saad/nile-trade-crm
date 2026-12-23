@@ -22,6 +22,8 @@ const ACTION_LABELS = {
   request_details_updated: "تعديل تفاصيل طلب",
   requests_transferred: "تحويل طلبات",
   requests_cloned: "نسخ طلبات",
+  call_clicked: "اتصال تليفون",
+  whatsapp_clicked: "مراسلة واتساب",
 };
 
 const DayReportDetailDialog = memo(function DayReportDetailDialog({

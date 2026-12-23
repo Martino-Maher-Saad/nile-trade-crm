@@ -39,6 +39,8 @@ export const fetchRequests = async ({
       assigned_to,
       primary_request,
       secondary_request,
+      reminder_at,
+      reminder_note,
       details,
       history_points,
       notes,
@@ -199,6 +201,64 @@ export const fetchDuplicateRequests = async ({ leadPhone, assignedTo }) => {
     .order("last_activity_at", { ascending: false })
     .limit(5);
 
+  if (error) throw error;
+  return data ?? [];
+};
+
+export const logContactActionRpc = async ({ requestId, channel }) => {
+  const { error } = await supabase.rpc("log_contact_action", {
+    p_request_id: requestId,
+    p_channel: channel,
+  });
+  if (error) throw error;
+};
+
+export const setRequestReminderRpc = async ({
+  requestId,
+  remindAt = null,
+  note = null,
+  targetUserId = null,
+}) => {
+  const { error } = await supabase.rpc("set_request_reminder", {
+    p_request_id: requestId,
+    p_remind_at: remindAt || null,
+    p_note: note || null,
+    p_target_user_id: targetUserId || null,
+  });
+  if (error) throw error;
+};
+
+export const fetchActiveReminders = async ({
+  assignedTo = null,
+  departmentIds = null,
+} = {}) => {
+  let query = supabase
+    .from("requests")
+    .select(
+      `
+      id,
+      request_type_id,
+      stage_id,
+      lead_phone,
+      department_id,
+      assigned_to,
+      primary_request,
+      secondary_request,
+      reminder_at,
+      reminder_note,
+      lead:leads(full_name)
+      `,
+    )
+    .not("reminder_at", "is", null)
+    .order("reminder_at", { ascending: true });
+
+  if (assignedTo) {
+    query = query.eq("assigned_to", assignedTo);
+  } else if (departmentIds && departmentIds.length > 0) {
+    query = query.in("department_id", departmentIds);
+  }
+
+  const { data, error } = await query;
   if (error) throw error;
   return data ?? [];
 };

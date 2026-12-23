@@ -31,12 +31,11 @@ export function useRequestScope() {
 
     const allowedEmployees = isTopManager
       ? allEmployees
-      : allEmployees.filter(
-          (emp) =>
-            emp.id === user?.id ||
-            (emp.department_id &&
-              managedDepartmentIds.includes(emp.department_id)),
-        );
+      : allEmployees.filter((emp) => {
+          if (emp.id === user?.id) return true;
+          const ids = emp.department_ids ?? (emp.department_id ? [emp.department_id] : []);
+          return ids.some((id) => managedDepartmentIds.includes(id));
+        });
 
     return {
       isTopManager,

@@ -52,9 +52,11 @@ const RequestsBulkBar = memo(function RequestsBulkBar({
 
   const deptEmployees = useMemo(() => {
     if (!targetDeptId) return [];
-    return allEmployees.filter(
-      (e) => String(e.department_id) === String(targetDeptId),
-    );
+    const targetNum = Number(targetDeptId);
+    return allEmployees.filter((e) => {
+      const ids = e.department_ids ?? (e.department_id ? [e.department_id] : []);
+      return ids.includes(targetNum);
+    });
   }, [allEmployees, targetDeptId]);
 
   if (!selectedIds.length || (!canTransfer && !canTransferDepartment && !canDelete)) {

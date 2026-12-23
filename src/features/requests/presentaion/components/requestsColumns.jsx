@@ -1,7 +1,10 @@
 import { Box, IconButton, Tooltip, Typography } from "@mui/material";
 import LocationOnOutlinedIcon from "@mui/icons-material/LocationOnOutlined";
 import HistoryOutlinedIcon from "@mui/icons-material/HistoryOutlined";
+import NotificationsActiveOutlinedIcon from "@mui/icons-material/NotificationsActiveOutlined";
+import NotificationsNoneOutlinedIcon from "@mui/icons-material/NotificationsNoneOutlined";
 import StatusChip from "../../../../shared/components/StatusChip";
+import ContactActionButtons from "./ContactActionButtons";
 
 const REQUEST_TYPE_TONE = {
   sales: "info",
@@ -31,7 +34,7 @@ const formatDateTime = (value) => {
   }).format(date);
 };
 
-export const getRequestsColumns = ({ onOpenDetails } = {}) => [
+export const getRequestsColumns = ({ onOpenDetails, onOpenReminder } = {}) => [
   {
     field: "code",
     headerName: "الكود",
@@ -255,24 +258,43 @@ export const getRequestsColumns = ({ onOpenDetails } = {}) => [
   },
   {
     field: "actions",
-    headerName: "التفاصيل",
-    width: 90,
+    headerName: "إجراءات",
+    width: 155,
     align: "center",
     headerAlign: "center",
     sortable: false,
     renderCell: ({ row }) => (
-      <Tooltip title="عرض التفاصيل والتاريخ">
-        <IconButton
-          size="small"
-          color="primary"
-          onClick={(e) => {
-            e.stopPropagation();
-            onOpenDetails?.(row);
-          }}
-        >
-          <HistoryOutlinedIcon fontSize="small" />
-        </IconButton>
-      </Tooltip>
+      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <ContactActionButtons requestId={row.id} phone={row.leadPhone} />
+        <Tooltip title={row.reminderAt ? "تعديل التذكير" : "إضافة تذكير"}>
+          <IconButton
+            size="small"
+            color={row.reminderAt ? "warning" : "default"}
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpenReminder?.(row);
+            }}
+          >
+            {row.reminderAt ? (
+              <NotificationsActiveOutlinedIcon fontSize="small" />
+            ) : (
+              <NotificationsNoneOutlinedIcon fontSize="small" />
+            )}
+          </IconButton>
+        </Tooltip>
+        <Tooltip title="عرض التفاصيل والتاريخ">
+          <IconButton
+            size="small"
+            color="primary"
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpenDetails?.(row);
+            }}
+          >
+            <HistoryOutlinedIcon fontSize="small" />
+          </IconButton>
+        </Tooltip>
+      </Box>
     ),
   },
 ];

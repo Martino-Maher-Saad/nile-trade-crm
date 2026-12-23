@@ -21,7 +21,7 @@ const INITIAL_FORM = {
   password: "",
   phone: "",
   roleId: "",
-  departmentId: "",
+  departmentIds: [],
   isActive: true,
 };
 
@@ -49,9 +49,12 @@ const EmployeeFormDialog = memo(function EmployeeFormDialog({
         password: "",
         phone: editingEmployee.phone || "",
         roleId: editingEmployee.role?.id ? String(editingEmployee.role.id) : "",
-        departmentId: editingEmployee.department?.id
-          ? String(editingEmployee.department.id)
-          : "",
+        departmentIds:
+          editingEmployee.department_ids?.length > 0
+            ? editingEmployee.department_ids.map(String)
+            : editingEmployee.department?.id
+              ? [String(editingEmployee.department.id)]
+              : [],
         isActive: Boolean(editingEmployee.is_active),
       });
     } else {
@@ -82,7 +85,10 @@ const EmployeeFormDialog = memo(function EmployeeFormDialog({
           password: form.password,
           phone: form.phone,
           roleId: Number(form.roleId),
-          departmentId: form.departmentId ? Number(form.departmentId) : null,
+          departmentIds: form.departmentIds.map(Number),
+          departmentId: form.departmentIds.length
+            ? Number(form.departmentIds[0])
+            : null,
           isActive: form.isActive,
         },
         isEdit,
@@ -170,15 +176,34 @@ const EmployeeFormDialog = memo(function EmployeeFormDialog({
               select
               fullWidth
               size="small"
-              label="القسم (اختياري)"
-              value={form.departmentId}
-              onChange={(e) =>
-                setForm((p) => ({ ...p, departmentId: e.target.value }))
-              }
+              label="الأقسام (يمكن اختيار أكثر من قسم)"
+              value={form.departmentIds}
+              onChange={(e) => {
+                const value = e.target.value;
+                setForm((p) => ({
+                  ...p,
+                  departmentIds: Array.isArray(value) ? value : [value],
+                }));
+              }}
+              slotProps={{
+                select: {
+                  multiple: true,
+                  renderValue: (selected) =>
+                    selected.length === 0
+                      ? "بدون قسم"
+                      : departments
+                          .filter((d) => selected.includes(String(d.id)))
+                          .map((d) => d.name_ar)
+                          .join("، "),
+                },
+              }}
             >
-              <MenuItem value="">بدون قسم</MenuItem>
               {departments.map((d) => (
                 <MenuItem key={d.id} value={String(d.id)}>
+                  <Checkbox
+                    size="small"
+                    checked={form.departmentIds.includes(String(d.id))}
+                  />
                   {d.name_ar}
                 </MenuItem>
               ))}

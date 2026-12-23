@@ -12,6 +12,7 @@ import RequestsFilterBar from "../components/RequestsFilterBar";
 import RequestsBulkBar from "../components/RequestsBulkBar";
 import AddRequestDialog from "../components/AddRequestDialog";
 import RequestDetailsDrawer from "../components/RequestDetailsDrawer";
+import ReminderDialog from "../components/ReminderDialog";
 
 const SORT_FIELD_MAP = {
   lastActivityAt: "last_activity_at",
@@ -69,6 +70,7 @@ export default function RequestsPage() {
   const [selectedIds, setSelectedIds] = useState([]);
   const [addOpen, setAddOpen] = useState(false);
   const [activeRequest, setActiveRequest] = useState(null);
+  const [reminderRequest, setReminderRequest] = useState(null);
 
   const activeSort = sortModel[0] || { field: "lastActivityAt", sort: "desc" };
   const sortValue = `${activeSort.field}:${activeSort.sort}`;
@@ -249,6 +251,7 @@ export default function RequestsPage() {
           selectedIds={selectedIds}
           onSelectedIdsChange={setSelectedIds}
           onOpenDetails={setActiveRequest}
+          onOpenReminder={setReminderRequest}
         />
       ) : (
         <RequestsTable
@@ -262,6 +265,7 @@ export default function RequestsPage() {
           canSelectRows={canSelectRows}
           onSelectedIdsChange={setSelectedIds}
           onOpenDetails={setActiveRequest}
+          onOpenReminder={setReminderRequest}
         />
       )}
 
@@ -277,6 +281,13 @@ export default function RequestsPage() {
         onClose={() => setActiveRequest(null)}
         onSave={updateMutation.mutateAsync}
         saving={updateMutation.isPending}
+      />
+
+      <ReminderDialog
+        request={reminderRequest}
+        canAssignOthers={scope.canToggleScope}
+        employeeOptions={scope.allowedEmployees}
+        onClose={() => setReminderRequest(null)}
       />
     </Box>
   );

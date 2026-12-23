@@ -16,10 +16,11 @@ const RequestsTable = memo(function RequestsTable({
   canSelectRows = false,
   onSelectedIdsChange,
   onOpenDetails,
+  onOpenReminder,
 }) {
   const columns = useMemo(
-    () => getRequestsColumns({ onOpenDetails }),
-    [onOpenDetails],
+    () => getRequestsColumns({ onOpenDetails, onOpenReminder }),
+    [onOpenDetails, onOpenReminder],
   );
 
   const handleSelectionChange = (model) => {

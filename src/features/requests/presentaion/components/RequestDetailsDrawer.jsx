@@ -22,6 +22,7 @@ import { useAuth } from "../../../auth/context/AuthContext";
 import StatusChip from "../../../../shared/components/StatusChip";
 import OrganizationAutocomplete from "./OrganizationAutocomplete";
 import ExtraPhonesInput from "./ExtraPhonesInput";
+import ContactActionButtons from "./ContactActionButtons";
 
 const formatLogDate = (value) => {
   if (!value) return "—";
@@ -255,9 +256,15 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
               <StatusChip label={request.requestTypeName} tone="info" />
               <StatusChip label={request.stageName} tone="success" dot />
             </Stack>
-            <IconButton onClick={onClose}>
-              <CloseIcon />
-            </IconButton>
+            <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
+              <ContactActionButtons
+                requestId={request.id}
+                phone={request.leadPhone}
+              />
+              <IconButton onClick={onClose}>
+                <CloseIcon />
+              </IconButton>
+            </Stack>
           </Stack>
 
           {/* ملخص سريع للعميل والموقع */}

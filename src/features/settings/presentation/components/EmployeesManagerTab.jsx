@@ -61,6 +61,21 @@ const EmployeesManagerTab = memo(function EmployeesManagerTab() {
   const [passwordTarget, setPasswordTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
 
+  const deptMap = useMemo(
+    () => new Map((lookups?.departments ?? []).map((d) => [d.id, d.name_ar])),
+    [lookups?.departments],
+  );
+
+  const getDeptNames = (emp) => {
+    const ids =
+      emp.department_ids?.length > 0
+        ? emp.department_ids
+        : emp.department?.id
+          ? [emp.department.id]
+          : [];
+    return ids.map((id) => deptMap.get(id)).filter(Boolean);
+  };
+
   const filteredEmployees = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return employees;
@@ -69,9 +84,9 @@ const EmployeesManagerTab = memo(function EmployeesManagerTab() {
         e.full_name?.toLowerCase().includes(q) ||
         e.email?.toLowerCase().includes(q) ||
         e.phone?.includes(q) ||
-        e.department?.name_ar?.toLowerCase().includes(q),
+        getDeptNames(e).some((name) => name.toLowerCase().includes(q)),
     );
-  }, [employees, search]);
+  }, [employees, search, deptMap]);
 
   const handleOpenAdd = () => {
     setEditingEmployee(null);
@@ -92,12 +107,19 @@ const EmployeesManagerTab = memo(function EmployeesManagerTab() {
   };
 
   const handleQuickToggleActive = async (emp) => {
+    const ids =
+      emp.department_ids?.length > 0
+        ? emp.department_ids
+        : emp.department?.id
+          ? [emp.department.id]
+          : [];
     await updateMutation.mutateAsync({
       userId: emp.id,
       fullName: emp.full_name,
       phone: emp.phone || "",
       roleId: emp.role?.id,
-      departmentId: emp.department?.id ?? null,
+      departmentIds: ids,
+      departmentId: ids[0] ?? null,
       isActive: !emp.is_active,
     });
   };
@@ -265,7 +287,9 @@ const EmployeesManagerTab = memo(function EmployeesManagerTab() {
                     </Typography>
                     <Typography variant="caption" color="text.secondary">
                       {emp.role?.name || "—"}
-                      {emp.department?.name_ar ? ` • ${emp.department.name_ar}` : ""}
+                      {getDeptNames(emp).length > 0
+                        ? ` • ${getDeptNames(emp).join("، ")}`
+                        : ""}
                       {emp.phone ? ` • ${emp.phone}` : ""}
                     </Typography>
                   </Box>
@@ -314,7 +338,11 @@ const EmployeesManagerTab = memo(function EmployeesManagerTab() {
                     {emp.phone || "—"}
                   </TableCell>
                   <TableCell>{emp.role?.name || "—"}</TableCell>
-                  <TableCell>{emp.department?.name_ar || "—"}</TableCell>
+                  <TableCell>
+                    {getDeptNames(emp).length > 0
+                      ? getDeptNames(emp).join("، ")
+                      : "—"}
+                  </TableCell>
                   <TableCell>
                     <StatusChip
                       label={emp.is_active ? "نشط" : "معطل"}

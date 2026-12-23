@@ -14,8 +14,11 @@ import {
 } from "@mui/material";
 import LocationOnOutlinedIcon from "@mui/icons-material/LocationOnOutlined";
 import HistoryOutlinedIcon from "@mui/icons-material/HistoryOutlined";
+import NotificationsActiveOutlinedIcon from "@mui/icons-material/NotificationsActiveOutlined";
+import NotificationsNoneOutlinedIcon from "@mui/icons-material/NotificationsNoneOutlined";
 import StatusChip from "../../../../shared/components/StatusChip";
 import MobilePagination from "../../../../shared/components/MobilePagination";
+import ContactActionButtons from "./ContactActionButtons";
 
 const REQUEST_TYPE_TONE = {
   sales: "info",
@@ -42,6 +45,7 @@ const RequestsMobileList = memo(function RequestsMobileList({
   selectedIds = [],
   onSelectedIdsChange,
   onOpenDetails,
+  onOpenReminder,
 }) {
   const toggleSelect = (id) => {
     if (!onSelectedIdsChange) return;
@@ -207,6 +211,21 @@ const RequestsMobileList = memo(function RequestsMobileList({
                     </Typography>
 
                     <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
+                      <ContactActionButtons requestId={row.id} phone={row.leadPhone} />
+                      <IconButton
+                        size="small"
+                        color={row.reminderAt ? "warning" : "default"}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onOpenReminder?.(row);
+                        }}
+                      >
+                        {row.reminderAt ? (
+                          <NotificationsActiveOutlinedIcon fontSize="small" />
+                        ) : (
+                          <NotificationsNoneOutlinedIcon fontSize="small" />
+                        )}
+                      </IconButton>
                       {row.locationUrl && (
                         <IconButton
                           size="small"

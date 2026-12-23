@@ -10,6 +10,7 @@
     "organizations": "المؤسسات والمصانع",
     "requests": "سجل الطلبات",
     "daily_reports": "التقرير اليومي",
+    "admin_reports": "التقرير الشامل",
     "catalogs": "كتالوج الماكينات",
     "settings": "الإعدادات"
   },
@@ -21,6 +22,7 @@
     "connectedLive": "متصل لحظياً",
     "roles": {
       "admin": "أدمن",
+      "director": "المدير العام",
       "sales_manager": "مدير مبيعات",
       "sales": "سيلز"
     }

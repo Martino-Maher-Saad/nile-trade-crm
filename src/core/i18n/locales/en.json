@@ -9,6 +9,7 @@
     "organizations": "Organizations",
     "requests": "Requests Log",
     "daily_reports": "Daily Report",
+    "admin_reports": "Admin Reports",
     "catalogs": "Machine Catalog",
     "settings": "Settings"
   },
@@ -20,6 +21,7 @@
     "connectedLive": "Live Connected",
     "roles": {
       "admin": "Admin",
+      "director": "Director",
       "sales_manager": "Sales Mgr",
       "sales": "Sales"
     }

@@ -21,6 +21,7 @@ import ReportItemsEditor, {
 
 const ManageDailyReportDialog = memo(function ManageDailyReportDialog({
   report,
+  canDelete = true,
   onClose,
   onUpdate,
   onDelete,
@@ -33,7 +34,19 @@ const ManageDailyReportDialog = memo(function ManageDailyReportDialog({
 
   useEffect(() => {
     if (!report) return;
-    setItems(report.items ?? []);
+    setItems(
+      report.items?.length
+        ? report.items
+        : [
+            {
+              from: "09:00",
+              to: "10:00",
+              activity_type_id: "",
+              activity_name: "",
+              summary: "",
+            },
+          ],
+    );
     setShowDeleteConfirm(false);
     setDeleteChecked(false);
     setError("");
@@ -101,71 +114,75 @@ const ManageDailyReportDialog = memo(function ManageDailyReportDialog({
 
                 <ReportItemsEditor items={items} onChange={setItems} />
 
-                <Divider />
+                {canDelete && (
+                  <>
+                    <Divider />
 
-                {/* منطقة الحذف المحمية بخطوات تأكيد */}
-                <Box
-                  sx={{
-                    p: 2,
-                    border: 1,
-                    borderColor: "error.light",
-                    borderRadius: 2,
-                    bgcolor: "statuses.error.bg",
-                  }}
-                >
-                  {!showDeleteConfirm ? (
-                    <Stack
-                      direction="row"
-                      sx={{ alignItems: "center", justifyContent: "space-between" }}
+                    {/* منطقة الحذف المحمية بخطوات تأكيد */}
+                    <Box
+                      sx={{
+                        p: 2,
+                        border: 1,
+                        borderColor: "error.light",
+                        borderRadius: 2,
+                        bgcolor: "statuses.error.bg",
+                      }}
                     >
-                      <Typography variant="body2" fontWeight={600} color="error.main">
-                        حذف التقرير نهائياً
-                      </Typography>
-                      <Button
-                        size="small"
-                        color="error"
-                        variant="outlined"
-                        startIcon={<DeleteOutlinedIcon />}
-                        onClick={() => setShowDeleteConfirm(true)}
-                      >
-                        فتح خيار الحذف
-                      </Button>
-                    </Stack>
-                  ) : (
-                    <Stack spacing={1}>
-                      <Typography variant="body2" fontWeight={700} color="error.main">
-                        تأكيد الحذف النهائي لتقرير {report.employeeName} بتاريخ {report.reportDate}
-                      </Typography>
-                      <FormControlLabel
-                        control={
-                          <Checkbox
+                      {!showDeleteConfirm ? (
+                        <Stack
+                          direction="row"
+                          sx={{ alignItems: "center", justifyContent: "space-between" }}
+                        >
+                          <Typography variant="body2" fontWeight={600} color="error.main">
+                            حذف التقرير نهائياً
+                          </Typography>
+                          <Button
                             size="small"
                             color="error"
-                            checked={deleteChecked}
-                            onChange={(e) => setDeleteChecked(e.target.checked)}
-                          />
-                        }
-                        label={
-                          <Typography variant="caption" fontWeight={600}>
-                            أؤكد رغبتي في حذف هذا التقرير نهائياً ولا يمكن استرجاعه
+                            variant="outlined"
+                            startIcon={<DeleteOutlinedIcon />}
+                            onClick={() => setShowDeleteConfirm(true)}
+                          >
+                            فتح خيار الحذف
+                          </Button>
+                        </Stack>
+                      ) : (
+                        <Stack spacing={1}>
+                          <Typography variant="body2" fontWeight={700} color="error.main">
+                            تأكيد الحذف النهائي لتقرير {report.employeeName} بتاريخ {report.reportDate}
                           </Typography>
-                        }
-                      />
-                      <Box>
-                        <Button
-                          size="small"
-                          color="error"
-                          variant="contained"
-                          disabled={!deleteChecked || busy}
-                          startIcon={<DeleteOutlinedIcon />}
-                          onClick={handleConfirmDelete}
-                        >
-                          تأكيد حذف التقرير
-                        </Button>
-                      </Box>
-                    </Stack>
-                  )}
-                </Box>
+                          <FormControlLabel
+                            control={
+                              <Checkbox
+                                size="small"
+                                color="error"
+                                checked={deleteChecked}
+                                onChange={(e) => setDeleteChecked(e.target.checked)}
+                              />
+                            }
+                            label={
+                              <Typography variant="caption" fontWeight={600}>
+                                أؤكد رغبتي في حذف هذا التقرير نهائياً ولا يمكن استرجاعه
+                              </Typography>
+                            }
+                          />
+                          <Box>
+                            <Button
+                              size="small"
+                              color="error"
+                              variant="contained"
+                              disabled={!deleteChecked || busy}
+                              startIcon={<DeleteOutlinedIcon />}
+                              onClick={handleConfirmDelete}
+                            >
+                              تأكيد حذف التقرير
+                            </Button>
+                          </Box>
+                        </Stack>
+                      )}
+                    </Box>
+                  </>
+                )}
               </Stack>
             </DialogContent>
 

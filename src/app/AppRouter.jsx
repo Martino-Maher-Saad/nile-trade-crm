@@ -6,6 +6,7 @@ import LoginPage from "../features/auth/ui/LoginPage";
 import RequestsPage from "../features/requests/presentaion/pages/RequestsPage";
 import OrganizationsPage from "../features/organizations/presentation/pages/OrganizationsPage";
 import DailyReportsPage from "../features/daily-reports/presentation/pages/DailyReportsPage";
+import AdminReportsPage from "../features/admin-reports/presentation/pages/AdminReportsPage";
 import SettingsPage from "../features/settings/presentation/pages/SettingsPage";
 import { ROUTE_ROLES } from "./routePermissions";
 
@@ -70,6 +71,15 @@ export default function AppRouter() {
             <Route
               path="/daily-reports"
               element={<DailyReportsPage />}
+            />
+          </Route>
+
+          <Route
+            element={<ProtectedRoute allowedRoles={ROUTE_ROLES.adminReports} />}
+          >
+            <Route
+              path="/admin-reports"
+              element={<AdminReportsPage />}
             />
           </Route>
 

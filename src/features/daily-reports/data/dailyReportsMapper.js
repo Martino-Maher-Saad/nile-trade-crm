@@ -13,6 +13,56 @@ export const calcDurationHours = (from, to) => {
   return roundOneDecimal((end - start) / 60);
 };
 
+const extractTimeHHMM = (isoStr = "") => {
+  const match = String(isoStr).match(/T(\d{2}:\d{2})/);
+  return match ? match[1] : "";
+};
+
+export const summarizeSystemActions = (actions = []) => {
+  const sorted = [...actions].sort((a, b) =>
+    (a.at || "").localeCompare(b.at || ""),
+  );
+  const counts = {
+    request_created: 0,
+    stage_changed: 0,
+    note_added: 0,
+    request_details_updated: 0,
+    requests_transferred: 0,
+    requests_cloned: 0,
+  };
+
+  for (const act of sorted) {
+    if (act.action in counts) {
+      counts[act.action] +=
+        act.action === "requests_transferred" || act.action === "requests_cloned"
+          ? Number(act.count) || 1
+          : 1;
+    }
+  }
+
+  const firstAt = sorted.length ? extractTimeHHMM(sorted[0].at) : "";
+  const lastAt = sorted.length
+    ? extractTimeHHMM(sorted[sorted.length - 1].at)
+    : "";
+  const spanHours =
+    sorted.length >= 2 && firstAt && lastAt
+      ? calcDurationHours(firstAt, lastAt)
+      : 0;
+
+  return {
+    actions: sorted,
+    totalActions: sorted.length,
+    firstAt,
+    lastAt,
+    spanHours,
+    avgMinutesPerAction:
+      sorted.length >= 2 && spanHours > 0
+        ? roundOneDecimal((spanHours * 60) / sorted.length)
+        : 0,
+    counts,
+  };
+};
+
 export const mapDailyReportRow = (row, employeesMap) => {
   const emp = employeesMap.get(row.user_id);
 
@@ -26,6 +76,8 @@ export const mapDailyReportRow = (row, employeesMap) => {
   const rawTotal = items.reduce((sum, item) => sum + item.hours, 0);
   const totalHours = roundOneDecimal(rawTotal);
 
+  const systemSummary = summarizeSystemActions(row.system_actions ?? []);
+
   return {
     id: `${row.report_date}__${row.user_id}`,
     reportDate: row.report_date,
@@ -34,6 +86,8 @@ export const mapDailyReportRow = (row, employeesMap) => {
     items,
     totalHours,
     totalPoints: totalHours,
+    systemActions: systemSummary.actions,
+    systemSummary,
     status: row.status,
     isLate: Boolean(row.is_late),
     createdAt: row.created_at,

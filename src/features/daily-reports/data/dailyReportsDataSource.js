@@ -12,7 +12,7 @@ export const fetchDailyReports = async ({
   let query = supabase
     .from("daily_reports")
     .select(
-      "report_date, user_id, items, status, is_late, reviewed_by, reviewed_at, created_at",
+      "report_date, user_id, items, system_actions, status, is_late, reviewed_by, reviewed_at, created_at",
       { count: "exact" },
     );
 
@@ -32,16 +32,21 @@ export const fetchDailyReports = async ({
   };
 };
 
-export const checkReportExists = async (userId, reportDate) => {
+export const fetchReportItemsState = async (userId, reportDate) => {
   const { data, error } = await supabase
     .from("daily_reports")
-    .select("report_date")
+    .select("report_date, items")
     .eq("user_id", userId)
     .eq("report_date", reportDate)
     .maybeSingle();
 
   if (error) throw error;
-  return Boolean(data);
+  if (!data) return { exists: false, hasManualItems: false };
+
+  return {
+    exists: true,
+    hasManualItems: Array.isArray(data.items) && data.items.length > 0,
+  };
 };
 
 export const insertDailyReport = async (payload) => {

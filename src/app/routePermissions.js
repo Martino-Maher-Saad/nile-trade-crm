@@ -3,5 +3,6 @@ export const ROUTE_ROLES = {
   requests: ["admin", "director", "sales_manager", "sales", "marketing"],
   organizations: ["admin", "director"],
   dailyReports: ["admin", "director", "sales_manager", "sales"],
+  adminReports: ["admin"],
   settings: ["admin", "director"],
 };

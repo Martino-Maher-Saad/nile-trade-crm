@@ -1,8 +1,11 @@
-import { memo } from "react";
+import { memo, useState } from "react";
 import {
   Box,
+  Button,
   Card,
   CardContent,
+  Chip,
+  Collapse,
   Divider,
   IconButton,
   Stack,
@@ -11,7 +14,19 @@ import {
 } from "@mui/material";
 import EditNoteOutlinedIcon from "@mui/icons-material/EditNoteOutlined";
 import AccessTimeOutlinedIcon from "@mui/icons-material/AccessTimeOutlined";
+import AutoAwesomeOutlinedIcon from "@mui/icons-material/AutoAwesomeOutlined";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import ExpandLessIcon from "@mui/icons-material/ExpandLess";
 import StatusChip from "../../../../shared/components/StatusChip";
+
+const ACTION_LABELS = {
+  request_created: "إضافة طلب جديد",
+  stage_changed: "تغيير مرحلة",
+  note_added: "إضافة ملاحظة",
+  request_details_updated: "تعديل تفاصيل طلب",
+  requests_transferred: "تحويل طلبات",
+  requests_cloned: "نسخ طلبات",
+};
 
 const STATUS_MAP = {
   approved: { label: "معتمد", tone: "success" },
@@ -31,15 +46,31 @@ const formatArabicDate = (dateStr) => {
   }).format(date);
 };
 
+const getTodayCairo = () =>
+  new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Africa/Cairo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+
 const DailyReportCard = memo(function DailyReportCard({
   report,
   isAdminOrDirector = false,
+  currentUserId = null,
   onManage,
 }) {
   const statusInfo = STATUS_MAP[report.status] || {
     label: report.status,
     tone: "neutral",
   };
+  const [showActions, setShowActions] = useState(false);
+  const sys = report.systemSummary;
+  const canEditOwnToday =
+    Boolean(currentUserId) &&
+    report.userId === currentUserId &&
+    report.reportDate === getTodayCairo();
+  const canManage = isAdminOrDirector || canEditOwnToday;
 
   return (
     <Card
@@ -83,8 +114,14 @@ const DailyReportCard = memo(function DailyReportCard({
 
           <Stack direction="row" spacing={0.75} sx={{ alignItems: "center" }}>
             <StatusChip label={statusInfo.label} tone={statusInfo.tone} dot />
-            {isAdminOrDirector && (
-              <Tooltip title="إدارة / تعديل / حذف التقرير">
+            {canManage && (
+              <Tooltip
+                title={
+                  isAdminOrDirector
+                    ? "إدارة / تعديل / حذف التقرير"
+                    : "إضافة / تعديل بنود اليوم"
+                }
+              >
                 <IconButton size="small" onClick={() => onManage?.(report)}>
                   <EditNoteOutlinedIcon fontSize="small" />
                 </IconButton>
@@ -95,50 +132,188 @@ const DailyReportCard = memo(function DailyReportCard({
 
         <Divider />
 
-        {/* نقاط التقرير اليومي */}
-        <Stack spacing={1.25} sx={{ flex: 1 }}>
-          {report.items.map((item, idx) => (
-            <Box
-              key={idx}
+        {/* نشاط السيستم التلقائي (للقراءة فقط) */}
+        {sys && sys.totalActions > 0 && (
+          <Box
+            sx={{
+              p: 1.25,
+              borderRadius: 2,
+              bgcolor: "action.hover",
+              border: 1,
+              borderColor: "divider",
+            }}
+          >
+            <Stack
+              direction="row"
               sx={{
-                p: 1.25,
-                borderRadius: 2,
-                bgcolor: "background.subtle",
-                borderInlineStart: 3,
-                borderColor: "primary.main",
+                alignItems: "center",
+                justifyContent: "space-between",
+                mb: 0.75,
               }}
             >
-              <Stack
-                direction="row"
-                sx={{ alignItems: "center", justifyContent: "space-between", mb: 0.5 }}
+              <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
+                <AutoAwesomeOutlinedIcon sx={{ fontSize: 16, color: "info.main" }} />
+                <Typography variant="caption" fontWeight={700} color="info.main">
+                  نشاط السيستم التلقائي ({sys.totalActions} حركة)
+                </Typography>
+              </Stack>
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                sx={{ fontFamily: "Inter, sans-serif" }}
               >
-                <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
-                  <AccessTimeOutlinedIcon sx={{ fontSize: 15, color: "text.secondary" }} />
-                  <Typography
-                    variant="caption"
-                    fontWeight={700}
-                    sx={{ fontFamily: "Inter, sans-serif" }}
-                  >
-                    {item.from} – {item.to}
+                {sys.firstAt} – {sys.lastAt}
+                {sys.spanHours > 0 ? ` (${sys.spanHours} س)` : ""}
+              </Typography>
+            </Stack>
+
+            <Stack direction="row" sx={{ flexWrap: "wrap", gap: 0.5 }}>
+              {sys.counts.request_created > 0 && (
+                <Chip
+                  size="small"
+                  color="success"
+                  variant="outlined"
+                  label={`طلبات جديدة: ${sys.counts.request_created}`}
+                />
+              )}
+              {sys.counts.note_added > 0 && (
+                <Chip
+                  size="small"
+                  color="primary"
+                  variant="outlined"
+                  label={`ملاحظات: ${sys.counts.note_added}`}
+                />
+              )}
+              {sys.counts.stage_changed > 0 && (
+                <Chip
+                  size="small"
+                  color="info"
+                  variant="outlined"
+                  label={`تغيير مراحل: ${sys.counts.stage_changed}`}
+                />
+              )}
+              {sys.counts.request_details_updated > 0 && (
+                <Chip
+                  size="small"
+                  variant="outlined"
+                  label={`تعديل تفاصيل: ${sys.counts.request_details_updated}`}
+                />
+              )}
+              {sys.counts.requests_transferred > 0 && (
+                <Chip
+                  size="small"
+                  color="warning"
+                  variant="outlined"
+                  label={`تحويل: ${sys.counts.requests_transferred}`}
+                />
+              )}
+              {sys.counts.requests_cloned > 0 && (
+                <Chip
+                  size="small"
+                  variant="outlined"
+                  label={`نسخ: ${sys.counts.requests_cloned}`}
+                />
+              )}
+            </Stack>
+
+            <Button
+              size="small"
+              sx={{ mt: 0.5, px: 0.5, minHeight: 0 }}
+              endIcon={showActions ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+              onClick={() => setShowActions((p) => !p)}
+            >
+              {showActions ? "إخفاء التفاصيل" : "عرض تفاصيل الحركات"}
+            </Button>
+
+            <Collapse in={showActions}>
+              <Stack
+                spacing={0.5}
+                divider={<Divider />}
+                sx={{ mt: 0.75, maxHeight: 160, overflowY: "auto" }}
+              >
+                {sys.actions.map((act, idx) => {
+                  const time = String(act.at || "").match(/T(\d{2}:\d{2})/)?.[1] || "";
+                  return (
+                    <Stack
+                      key={idx}
+                      direction="row"
+                      sx={{
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: 1,
+                      }}
+                    >
+                      <Typography variant="caption" color="text.primary">
+                        {ACTION_LABELS[act.action] || act.action}
+                        {act.request_id ? ` #${act.request_id}` : ""}
+                        {act.lead_phone ? ` (${act.lead_phone})` : ""}
+                        {act.count > 1 ? ` (${act.count})` : ""}
+                      </Typography>
+                      <Typography
+                        variant="caption"
+                        color="text.muted"
+                        sx={{ fontFamily: "Inter, sans-serif", flexShrink: 0 }}
+                      >
+                        {time}
+                      </Typography>
+                    </Stack>
+                  );
+                })}
+              </Stack>
+            </Collapse>
+          </Box>
+        )}
+
+        {/* نقاط التقرير اليومي اليدوية */}
+        <Stack spacing={1.25} sx={{ flex: 1 }}>
+          {report.items.length === 0 ? (
+            <Typography variant="caption" color="text.muted">
+              لم تُضف بنود يدوية لهذا اليوم بعد.
+            </Typography>
+          ) : (
+            report.items.map((item, idx) => (
+              <Box
+                key={idx}
+                sx={{
+                  p: 1.25,
+                  borderRadius: 2,
+                  bgcolor: "background.subtle",
+                  borderInlineStart: 3,
+                  borderColor: "primary.main",
+                }}
+              >
+                <Stack
+                  direction="row"
+                  sx={{ alignItems: "center", justifyContent: "space-between", mb: 0.5 }}
+                >
+                  <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
+                    <AccessTimeOutlinedIcon sx={{ fontSize: 15, color: "text.secondary" }} />
+                    <Typography
+                      variant="caption"
+                      fontWeight={700}
+                      sx={{ fontFamily: "Inter, sans-serif" }}
+                    >
+                      {item.from} – {item.to}
+                    </Typography>
+                  </Stack>
+
+                  <Typography variant="caption" fontWeight={700} color="primary.main">
+                    {item.hours} نقطة
                   </Typography>
                 </Stack>
 
-                <Typography variant="caption" fontWeight={700} color="primary.main">
-                  {item.hours} نقطة
-                </Typography>
-              </Stack>
+                {item.activity_name && (
+                  <Typography variant="caption" color="secondary.main" fontWeight={700} display="block">
+                    {item.activity_name}
+                  </Typography>
+                )}
 
-              {item.activity_name && (
-                <Typography variant="caption" color="secondary.main" fontWeight={700} display="block">
-                  {item.activity_name}
+                <Typography variant="body2" color="text.primary" sx={{ mt: 0.25 }}>
+                  {item.summary}
                 </Typography>
-              )}
-
-              <Typography variant="body2" color="text.primary" sx={{ mt: 0.25 }}>
-                {item.summary}
-              </Typography>
-            </Box>
-          ))}
+              </Box>
+            ))
+          )}
         </Stack>
 
         <Divider />

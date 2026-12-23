@@ -147,6 +147,7 @@ export default function DailyReportsPage() {
                 key={report.id}
                 report={report}
                 isAdminOrDirector={isAdminOrDirector}
+                currentUserId={user?.id}
                 onManage={setManagingReport}
               />
             ))}
@@ -174,6 +175,7 @@ export default function DailyReportsPage() {
 
       <ManageDailyReportDialog
         report={managingReport}
+        canDelete={isAdminOrDirector}
         onClose={() => setManagingReport(null)}
         onUpdate={updateMutation.mutateAsync}
         onDelete={deleteMutation.mutateAsync}

@@ -1,7 +1,7 @@
 import {
-  checkReportExists,
   deleteDailyReportByKey,
   fetchDailyReports,
+  fetchReportItemsState,
   insertDailyReport,
   updateDailyReportItems,
 } from "./dailyReportsDataSource";
@@ -20,11 +20,19 @@ export const getDailyReports = async (filters, lookups) => {
 };
 
 export const submitDailyReport = async ({ reportDate, userId, items }) => {
-  const exists = await checkReportExists(userId, reportDate);
-  if (exists) {
+  const state = await fetchReportItemsState(userId, reportDate);
+
+  if (state.hasManualItems) {
     throw new Error(
       "تم إرسال تقرير هذا اليوم مسبقاً ولا يمكن تكراره أو تعديله",
     );
+  }
+
+  // لو صف اليوم اتعمل تلقائياً بسبب نظام تسجيل الحركات (system_actions)،
+  // نحدّث عمود items فقط بدون لمس system_actions
+  if (state.exists) {
+    await updateDailyReportItems({ reportDate, userId, items });
+    return { report_date: reportDate, user_id: userId };
   }
 
   return insertDailyReport({

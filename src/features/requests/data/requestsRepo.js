@@ -8,6 +8,7 @@ import {
   searchLeadPhonesByName,
   searchOrganizations,
   transferRequestsRpc,
+  transferRequestsToDepartmentRpc,
   updateRequestRpc,
 } from "./requestsDataSource";
 import { normalizeArabic } from "../../../core/utils/arabicNormalizer";
@@ -143,6 +144,12 @@ export const updateRequest = (form) =>
 
 export const transferRequests = (ids, targetUserId) =>
   transferRequestsRpc(ids, targetUserId);
+
+export const transferRequestsToDepartment = (
+  ids,
+  departmentId,
+  targetUserId = null,
+) => transferRequestsToDepartmentRpc(ids, departmentId, targetUserId);
 
 export const cloneRequests = (ids, targetUserId) =>
   cloneRequestsRpc(ids, targetUserId);

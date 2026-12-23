@@ -226,6 +226,9 @@ const AddRequestDialog = memo(function AddRequestDialog({
     if (!form.primaryRequest.trim()) {
       return setError("الطلب الرئيسي مطلوب");
     }
+    if (!effectiveAssignee?.department_id && !effectiveDepartmentId) {
+      return setError("يرجى اختيار القسم لهذا الطلب");
+    }
 
     // فحص تلقائي قبل الحفظ عن أي طلب سابق لنفس العميل عند نفس الموظف
     if (leadStatus === "existing") {
@@ -457,7 +460,10 @@ const AddRequestDialog = memo(function AddRequestDialog({
                     size="small"
                     label="الموظف المسؤول"
                     value={form.assignedTo || user?.id || ""}
-                    onChange={(e) => handleChange("assignedTo", e.target.value)}
+                    onChange={(e) => {
+                      setDeptManuallySet(false);
+                      handleChange("assignedTo", e.target.value);
+                    }}
                   >
                     {(lookups?.employees ?? []).map((emp) => (
                       <MenuItem key={emp.id} value={emp.id}>
@@ -471,14 +477,20 @@ const AddRequestDialog = memo(function AddRequestDialog({
                   select
                   fullWidth
                   size="small"
-                  label="القسم (اختياري)"
+                  label={
+                    effectiveAssignee?.department_id
+                      ? "القسم (مرتبط بالموظف تلقائياً)"
+                      : "القسم *"
+                  }
                   value={effectiveDepartmentId}
                   onChange={(e) => {
                     setDeptManuallySet(true);
                     handleChange("departmentId", e.target.value);
                   }}
                 >
-                  <MenuItem value="">بدون قسم</MenuItem>
+                  {effectiveAssignee?.department_id && (
+                    <MenuItem value="">بدون قسم</MenuItem>
+                  )}
                   {(lookups?.departments ?? []).map((d) => (
                     <MenuItem key={d.id} value={String(d.id)}>
                       {d.name_ar}

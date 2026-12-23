@@ -42,11 +42,12 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
   onSave,
   saving = false,
 }) {
-  const { can } = useAuth();
+  const { user, can } = useAuth();
   const { data: lookups } = useLookups();
 
   const canEdit = can("requests.edit");
   const canTransfer = can("requests.transfer");
+  const isTopManager = ["admin", "director"].includes(user?.roleCode);
 
   const [form, setForm] = useState(null);
   const [error, setError] = useState("");
@@ -100,6 +101,24 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
       (c) => c.governorate_id === Number(form.governorateId),
     );
   }, [lookups?.centers, isEgypt, form?.governorateId]);
+
+  const targetDepartment = useMemo(() => {
+    if (!form?.departmentId) return null;
+    return (lookups?.departments ?? []).find(
+      (d) => String(d.id) === String(form.departmentId),
+    );
+  }, [lookups?.departments, form?.departmentId]);
+
+  const targetDeptManager = useMemo(() => {
+    if (!targetDepartment?.manager_id) return null;
+    return (lookups?.employees ?? []).find(
+      (e) => e.id === targetDepartment.manager_id,
+    );
+  }, [lookups?.employees, targetDepartment?.manager_id]);
+
+  const departmentChanged =
+    Boolean(request && form?.departmentId) &&
+    String(form.departmentId) !== String(request.departmentId || "");
 
   const reversedNotes = useMemo(
     () => [...(request?.notes ?? [])].reverse(),
@@ -477,6 +496,34 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
                     value={request.assignedToName}
                     disabled
                   />
+                )}
+
+                {isTopManager && canTransfer && departmentChanged && (
+                  <Alert
+                    severity="info"
+                    sx={{ gridColumn: { sm: "1 / -1" }, alignItems: "center" }}
+                    action={
+                      targetDeptManager ? (
+                        <Button
+                          size="small"
+                          variant="contained"
+                          onClick={() =>
+                            setForm((prev) => ({
+                              ...prev,
+                              assignedTo: targetDeptManager.id,
+                            }))
+                          }
+                        >
+                          تحويل لمدير القسم ({targetDeptManager.full_name})
+                        </Button>
+                      ) : null
+                    }
+                  >
+                    تم تغيير القسم إلى <strong>{targetDepartment?.name_ar}</strong>.
+                    {targetDeptManager
+                      ? " يمكنك تحويل الطلب لمدير القسم أو اختيار موظف محدد من القائمة."
+                      : " لا يوجد مدير محدد لهذا القسم بعد — اختر موظفاً من قائمة الموظف المسؤول."}
+                  </Alert>
                 )}
 
                 <OrganizationAutocomplete

@@ -152,6 +152,23 @@ export const transferRequestsRpc = async (requestIds, targetUserId) => {
   return data;
 };
 
+export const transferRequestsToDepartmentRpc = async (
+  requestIds,
+  departmentId,
+  targetUserId = null,
+) => {
+  const { data, error } = await supabase.rpc(
+    "transfer_requests_to_department",
+    {
+      p_request_ids: requestIds,
+      p_department_id: departmentId,
+      p_target_user_id: targetUserId || null,
+    },
+  );
+  if (error) throw error;
+  return data;
+};
+
 export const cloneRequestsRpc = async (requestIds, targetUserId) => {
   const { data, error } = await supabase.rpc("clone_requests", {
     p_request_ids: requestIds,

@@ -4,6 +4,7 @@ import {
   createRequest,
   deleteRequests,
   transferRequests,
+  transferRequestsToDepartment,
   updateRequest,
 } from "../data/requestsRepo";
 
@@ -34,6 +35,12 @@ export function useRequestMutations({ onResetToDefault } = {}) {
     onSuccess: handleBulkSuccess,
   });
 
+  const transferToDepartmentMutation = useMutation({
+    mutationFn: ({ ids, departmentId, targetUserId }) =>
+      transferRequestsToDepartment(ids, departmentId, targetUserId),
+    onSuccess: handleBulkSuccess,
+  });
+
   const cloneMutation = useMutation({
     mutationFn: ({ ids, targetUserId }) => cloneRequests(ids, targetUserId),
     onSuccess: handleBulkSuccess,
@@ -48,6 +55,7 @@ export function useRequestMutations({ onResetToDefault } = {}) {
     createMutation,
     updateMutation,
     transferMutation,
+    transferToDepartmentMutation,
     cloneMutation,
     deleteMutation,
   };

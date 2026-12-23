@@ -151,6 +151,7 @@ export default function RequestsPage() {
     createMutation,
     updateMutation,
     transferMutation,
+    transferToDepartmentMutation,
     cloneMutation,
     deleteMutation,
   } = useRequestMutations({ onResetToDefault: handleResetFiltersOnly });
@@ -190,6 +191,7 @@ export default function RequestsPage() {
 
   const bulkBusy =
     transferMutation.isPending ||
+    transferToDepartmentMutation.isPending ||
     cloneMutation.isPending ||
     deleteMutation.isPending;
 
@@ -226,8 +228,11 @@ export default function RequestsPage() {
       <RequestsBulkBar
         selectedIds={selectedIds}
         canTransfer={canTransfer}
+        canTransferDepartment={scope.isTopManager}
         canDelete={canDelete}
+        allowedEmployees={scope.allowedEmployees}
         onTransfer={transferMutation.mutateAsync}
+        onTransferToDepartment={transferToDepartmentMutation.mutateAsync}
         onClone={cloneMutation.mutateAsync}
         onDelete={deleteMutation.mutateAsync}
         busy={bulkBusy}

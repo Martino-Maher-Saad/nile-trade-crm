@@ -1,4 +1,4 @@
-import { memo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import {
   Alert,
   Button,
@@ -15,27 +15,56 @@ import {
 import DriveFileMoveOutlinedIcon from "@mui/icons-material/DriveFileMoveOutlined";
 import ContentCopyOutlinedIcon from "@mui/icons-material/ContentCopyOutlined";
 import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
+import AccountTreeOutlinedIcon from "@mui/icons-material/AccountTreeOutlined";
 import { useLookups } from "../../../../shared/lookups/useLookups";
 
 const RequestsBulkBar = memo(function RequestsBulkBar({
   selectedIds,
   canTransfer = false,
+  canTransferDepartment = false,
   canDelete = false,
+  allowedEmployees = null,
   onTransfer,
+  onTransferToDepartment,
   onClone,
   onDelete,
   busy = false,
 }) {
   const { data: lookups } = useLookups();
-  const [actionType, setActionType] = useState(null); // "transfer" | "clone" | "delete"
+  const [actionType, setActionType] = useState(null); // "transfer" | "clone" | "department" | "delete"
   const [targetUserId, setTargetUserId] = useState("");
+  const [targetDeptId, setTargetDeptId] = useState("");
   const [error, setError] = useState("");
 
-  if (!selectedIds.length || (!canTransfer && !canDelete)) return null;
+  const departments = lookups?.departments ?? [];
+  const allEmployees = lookups?.employees ?? [];
+  const employeeOptions = allowedEmployees ?? allEmployees;
+
+  const selectedDept = useMemo(
+    () => departments.find((d) => String(d.id) === String(targetDeptId)),
+    [departments, targetDeptId],
+  );
+
+  const deptManager = useMemo(() => {
+    if (!selectedDept?.manager_id) return null;
+    return allEmployees.find((e) => e.id === selectedDept.manager_id) || null;
+  }, [allEmployees, selectedDept]);
+
+  const deptEmployees = useMemo(() => {
+    if (!targetDeptId) return [];
+    return allEmployees.filter(
+      (e) => String(e.department_id) === String(targetDeptId),
+    );
+  }, [allEmployees, targetDeptId]);
+
+  if (!selectedIds.length || (!canTransfer && !canTransferDepartment && !canDelete)) {
+    return null;
+  }
 
   const closeDialog = () => {
     setActionType(null);
     setTargetUserId("");
+    setTargetDeptId("");
     setError("");
   };
 
@@ -44,6 +73,15 @@ const RequestsBulkBar = memo(function RequestsBulkBar({
     try {
       if (actionType === "delete") {
         await onDelete(selectedIds);
+      } else if (actionType === "department") {
+        if (!targetDeptId) {
+          return setError("يرجى اختيار القسم المستهدف");
+        }
+        await onTransferToDepartment({
+          ids: selectedIds,
+          departmentId: Number(targetDeptId),
+          targetUserId: targetUserId || null,
+        });
       } else {
         if (!targetUserId) {
           return setError("يرجى اختيار الموظف الهدف");
@@ -82,7 +120,7 @@ const RequestsBulkBar = memo(function RequestsBulkBar({
           تم تحديد {selectedIds.length} طلب
         </Typography>
 
-        <Stack direction="row" spacing={1}>
+        <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", gap: 0.75 }}>
           {canTransfer && (
             <>
               <Button
@@ -106,6 +144,19 @@ const RequestsBulkBar = memo(function RequestsBulkBar({
             </>
           )}
 
+          {canTransferDepartment && (
+            <Button
+              size="small"
+              variant="outlined"
+              color="secondary"
+              startIcon={<AccountTreeOutlinedIcon />}
+              onClick={() => setActionType("department")}
+              disabled={busy}
+            >
+              نقل لقسم
+            </Button>
+          )}
+
           {canDelete && (
             <Button
               size="small"
@@ -125,6 +176,7 @@ const RequestsBulkBar = memo(function RequestsBulkBar({
         <DialogTitle fontWeight={700}>
           {actionType === "transfer" && "نقل الطلبات المحددة"}
           {actionType === "clone" && "نسخ الطلبات المحددة"}
+          {actionType === "department" && "نقل الطلبات المحددة إلى قسم"}
           {actionType === "delete" && "تأكيد حذف الطلبات"}
         </DialogTitle>
 
@@ -136,6 +188,47 @@ const RequestsBulkBar = memo(function RequestsBulkBar({
               <Typography variant="body2">
                 هل أنت متأكد من حذف {selectedIds.length} طلب نهائياً؟ لا يمكن التراجع عن هذه العملية.
               </Typography>
+            ) : actionType === "department" ? (
+              <>
+                <TextField
+                  select
+                  fullWidth
+                  size="small"
+                  label="القسم المستهدف *"
+                  value={targetDeptId}
+                  onChange={(e) => {
+                    setTargetDeptId(e.target.value);
+                    setTargetUserId("");
+                  }}
+                >
+                  {departments.map((d) => (
+                    <MenuItem key={d.id} value={String(d.id)}>
+                      {d.name_ar}
+                    </MenuItem>
+                  ))}
+                </TextField>
+
+                <TextField
+                  select
+                  fullWidth
+                  size="small"
+                  label="توجيه الطلبات إلى"
+                  disabled={!targetDeptId}
+                  value={targetUserId}
+                  onChange={(e) => setTargetUserId(e.target.value)}
+                >
+                  <MenuItem value="">
+                    {deptManager
+                      ? `تلقائياً لمدير القسم (${deptManager.full_name})`
+                      : "بدون تغيير المسؤول (نقل القسم فقط)"}
+                  </MenuItem>
+                  {deptEmployees.map((emp) => (
+                    <MenuItem key={emp.id} value={emp.id}>
+                      {emp.full_name}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              </>
             ) : (
               <TextField
                 select
@@ -145,7 +238,7 @@ const RequestsBulkBar = memo(function RequestsBulkBar({
                 value={targetUserId}
                 onChange={(e) => setTargetUserId(e.target.value)}
               >
-                {(lookups?.employees ?? []).map((emp) => (
+                {employeeOptions.map((emp) => (
                   <MenuItem key={emp.id} value={emp.id}>
                     {emp.full_name}
                   </MenuItem>

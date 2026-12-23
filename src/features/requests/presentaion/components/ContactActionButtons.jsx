@@ -4,6 +4,7 @@ import PhoneOutlinedIcon from "@mui/icons-material/PhoneOutlined";
 import WhatsAppIcon from "@mui/icons-material/WhatsApp";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  isAndroidDevice,
   isPhoneDevice,
   sanitizeDigitsOnly,
   toWhatsAppUrl,
@@ -41,7 +42,11 @@ const ContactActionButtons = memo(function ContactActionButtons({
   const handleWhatsApp = (e) => {
     e.stopPropagation();
     logAction("whatsapp");
-    window.open(waUrl, "_blank", "noopener,noreferrer");
+    if (isAndroidDevice()) {
+      window.location.href = waUrl;
+    } else {
+      window.open(waUrl, "_blank", "noopener,noreferrer");
+    }
   };
 
   return (

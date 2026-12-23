@@ -18,13 +18,23 @@ export const isPhoneDevice = () => {
   return isMobileUA && hasTouch;
 };
 
+export const isAndroidDevice = () => {
+  if (typeof navigator === "undefined") return false;
+  return /Android/i.test(navigator.userAgent || "");
+};
+
 /**
  * يحوّل رقم التليفون إلى رابط واتساب جاهز (يضيف كود مصر 2 للأرقام 01XXXXXXXXX).
+ * على أندرويد يفتح واتساب بيزنس مباشرة (com.whatsapp.w4b) مع fallback لـ wa.me.
  */
 export const toWhatsAppUrl = (phone = "") => {
   const digits = sanitizeDigitsOnly(phone);
   if (!digits) return "";
   const waPhone =
     digits.length === 11 && digits.startsWith("01") ? `2${digits}` : digits;
-  return `https://wa.me/${waPhone}`;
+  const fallback = `https://wa.me/${waPhone}`;
+  if (isAndroidDevice()) {
+    return `intent://send?phone=${waPhone}#Intent;scheme=whatsapp;package=com.whatsapp.w4b;S.browser_fallback_url=${encodeURIComponent(fallback)};end`;
+  }
+  return fallback;
 };

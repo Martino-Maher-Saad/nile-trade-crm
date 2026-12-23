@@ -10,34 +10,38 @@ import {
 export function useRequestMutations({ onResetToDefault } = {}) {
   const queryClient = useQueryClient();
 
-  const handleSuccess = () => {
+  const handleKeepViewSuccess = () => {
+    queryClient.invalidateQueries({ queryKey: ["requests", "list"] });
+  };
+
+  const handleBulkSuccess = () => {
     queryClient.invalidateQueries({ queryKey: ["requests", "list"] });
     onResetToDefault?.();
   };
 
   const createMutation = useMutation({
     mutationFn: createRequest,
-    onSuccess: handleSuccess,
+    onSuccess: handleKeepViewSuccess,
   });
 
   const updateMutation = useMutation({
     mutationFn: updateRequest,
-    onSuccess: handleSuccess,
+    onSuccess: handleKeepViewSuccess,
   });
 
   const transferMutation = useMutation({
     mutationFn: ({ ids, targetUserId }) => transferRequests(ids, targetUserId),
-    onSuccess: handleSuccess,
+    onSuccess: handleBulkSuccess,
   });
 
   const cloneMutation = useMutation({
     mutationFn: ({ ids, targetUserId }) => cloneRequests(ids, targetUserId),
-    onSuccess: handleSuccess,
+    onSuccess: handleBulkSuccess,
   });
 
   const deleteMutation = useMutation({
     mutationFn: deleteRequests,
-    onSuccess: handleSuccess,
+    onSuccess: handleBulkSuccess,
   });
 
   return {

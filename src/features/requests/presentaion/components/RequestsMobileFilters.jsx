@@ -17,6 +17,8 @@ import RefreshIcon from "@mui/icons-material/Refresh";
 import FilterListIcon from "@mui/icons-material/FilterList";
 import ClearAllIcon from "@mui/icons-material/ClearAll";
 import CloseIcon from "@mui/icons-material/Close";
+import GroupsOutlinedIcon from "@mui/icons-material/GroupsOutlined";
+import PersonOutlinedIcon from "@mui/icons-material/PersonOutlined";
 import RequestFilterFields from "./RequestFilterFields";
 
 const RequestsMobileFilters = memo(function RequestsMobileFilters({
@@ -30,6 +32,10 @@ const RequestsMobileFilters = memo(function RequestsMobileFilters({
   sortValue,
   onSortChange,
   canViewAll = false,
+  scope = null,
+  viewScope = "mine",
+  onToggleScope,
+  scopeToggleLabel = "",
   canCreate = false,
   onOpenAdd,
   onRefresh,
@@ -108,6 +114,26 @@ const RequestsMobileFilters = memo(function RequestsMobileFilters({
           </Stack>
         </Stack>
 
+        {scope?.canToggleScope && (
+          <Button
+            fullWidth
+            size="small"
+            variant={viewScope === "all" ? "contained" : "outlined"}
+            color={viewScope === "all" ? "secondary" : "primary"}
+            startIcon={
+              viewScope === "all" ? (
+                <PersonOutlinedIcon />
+              ) : (
+                <GroupsOutlinedIcon />
+              )
+            }
+            onClick={onToggleScope}
+            sx={{ mt: 1 }}
+          >
+            {scopeToggleLabel}
+          </Button>
+        )}
+
         {searchQuery && (
           <Box sx={{ mt: 1 }}>
             <Chip
@@ -150,6 +176,7 @@ const RequestsMobileFilters = memo(function RequestsMobileFilters({
               sortValue={sortValue}
               onSortChange={onSortChange}
               canViewAll={canViewAll}
+              scope={scope}
             />
           </Stack>
         </DialogContent>

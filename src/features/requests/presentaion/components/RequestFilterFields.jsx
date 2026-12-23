@@ -30,8 +30,15 @@ const RequestFilterFields = memo(function RequestFilterFields({
   sortValue,
   onSortChange,
   canViewAll = false,
+  scope = null,
 }) {
   const { data: lookups } = useLookups();
+  const departmentOptions = scope?.canToggleScope
+    ? scope.allowedDepartments
+    : lookups?.departments ?? [];
+  const employeeOptions = scope?.canToggleScope
+    ? scope.allowedEmployees
+    : lookups?.employees ?? [];
 
   const filteredStages = useMemo(() => {
     const stages = lookups?.requestStages ?? [];
@@ -184,7 +191,10 @@ const RequestFilterFields = memo(function RequestFilterFields({
         onChange={(e) => onFilterChange("departmentId", e.target.value)}
       >
         <MenuItem value="">الكل</MenuItem>
-        {(lookups?.departments ?? []).map((d) => (
+        {scope?.isTopManager && (
+          <MenuItem value="__none__">بدون قسم</MenuItem>
+        )}
+        {departmentOptions.map((d) => (
           <MenuItem key={d.id} value={d.id}>
             {d.name_ar}
           </MenuItem>
@@ -223,7 +233,7 @@ const RequestFilterFields = memo(function RequestFilterFields({
           onChange={(e) => onFilterChange("assignedTo", e.target.value)}
         >
           <MenuItem value="">الكل</MenuItem>
-          {(lookups?.employees ?? []).map((emp) => (
+          {employeeOptions.map((emp) => (
             <MenuItem key={emp.id} value={emp.id}>
               {emp.full_name}
             </MenuItem>

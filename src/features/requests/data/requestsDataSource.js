@@ -12,6 +12,8 @@ export const fetchRequests = async ({
   governorateId = null,
   centerId = null,
   departmentId = null,
+  departmentIds = null,
+  onlyWithoutDepartment = false,
   primaryRequest = null,
   leadPhone = null,
   leadPhones = null,
@@ -55,7 +57,13 @@ export const fetchRequests = async ({
   if (countryId) query = query.eq("country_id", countryId);
   if (governorateId) query = query.eq("governorate_id", governorateId);
   if (centerId) query = query.eq("center_id", centerId);
-  if (departmentId) query = query.eq("department_id", departmentId);
+  if (onlyWithoutDepartment) {
+    query = query.is("department_id", null);
+  } else if (departmentId) {
+    query = query.eq("department_id", departmentId);
+  } else if (departmentIds && departmentIds.length > 0) {
+    query = query.in("department_id", departmentIds);
+  }
   if (primaryRequest) query = query.ilike("primary_request", `%${primaryRequest}%`);
   if (leadPhone) query = query.ilike("lead_phone", `%${leadPhone}%`);
   if (leadPhones) query = query.in("lead_phone", leadPhones);
@@ -160,4 +168,20 @@ export const deleteRequestsByIds = async (requestIds) => {
     .in("id", requestIds);
 
   if (error) throw error;
+};
+
+export const fetchDuplicateRequests = async ({ leadPhone, assignedTo }) => {
+  if (!leadPhone || !assignedTo) return [];
+  const { data, error } = await supabase
+    .from("requests")
+    .select(
+      "id, request_type_id, stage_id, lead_phone, primary_request, secondary_request, assigned_to, last_activity_at",
+    )
+    .eq("lead_phone", leadPhone)
+    .eq("assigned_to", assignedTo)
+    .order("last_activity_at", { ascending: false })
+    .limit(5);
+
+  if (error) throw error;
+  return data ?? [];
 };

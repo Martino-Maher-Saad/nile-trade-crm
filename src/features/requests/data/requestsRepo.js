@@ -2,6 +2,7 @@ import {
   cloneRequestsRpc,
   createRequestRpc,
   deleteRequestsByIds,
+  fetchDuplicateRequests,
   fetchLeadByPhone,
   fetchRequests,
   searchLeadPhonesByName,
@@ -46,6 +47,40 @@ export const checkLeadByPhone = async (phone) => {
   const cleanPhone = sanitizeDigitsOnly(phone);
   if (!cleanPhone) return null;
   return fetchLeadByPhone(cleanPhone);
+};
+
+export const checkDuplicateRequests = async (
+  { leadPhone, assignedTo },
+  lookups,
+) => {
+  const cleanPhone = sanitizeDigitsOnly(leadPhone);
+  if (!cleanPhone || !assignedTo) return [];
+
+  const rows = await fetchDuplicateRequests({
+    leadPhone: cleanPhone,
+    assignedTo,
+  });
+  if (rows.length === 0) return [];
+
+  const maps = buildLookupsMaps(lookups);
+  return rows.map((row) => {
+    const type = maps.types.get(row.request_type_id);
+    const stage = maps.stages.get(row.stage_id);
+    const assignee = maps.employees.get(row.assigned_to);
+    const prefix = type?.prefix || "REQ";
+
+    return {
+      id: row.id,
+      code: `${prefix}-${String(row.id).padStart(4, "0")}`,
+      leadPhone: row.lead_phone,
+      requestTypeName: type?.name_ar || "—",
+      stageName: stage?.name_ar || "—",
+      assignedToName: assignee?.full_name || "—",
+      primaryRequest: row.primary_request || "—",
+      secondaryRequest: row.secondary_request || "",
+      lastActivityAt: row.last_activity_at,
+    };
+  });
 };
 
 export const findOrganizations = async ({

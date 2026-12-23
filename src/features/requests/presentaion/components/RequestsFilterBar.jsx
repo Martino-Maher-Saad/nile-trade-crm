@@ -12,6 +12,8 @@ import {
 import AddIcon from "@mui/icons-material/Add";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import ClearAllIcon from "@mui/icons-material/ClearAll";
+import GroupsOutlinedIcon from "@mui/icons-material/GroupsOutlined";
+import PersonOutlinedIcon from "@mui/icons-material/PersonOutlined";
 import RequestFilterFields from "./RequestFilterFields";
 import RequestsMobileFilters from "./RequestsMobileFilters";
 
@@ -22,6 +24,9 @@ const RequestsFilterBar = memo(function RequestsFilterBar({
   sortValue,
   onSortChange,
   canViewAll = false,
+  scope = null,
+  viewScope = "mine",
+  onViewScopeChange,
   canCreate = false,
   onOpenAdd,
   onRefresh,
@@ -60,6 +65,18 @@ const RequestsFilterBar = memo(function RequestsFilterBar({
 
   const hasActiveFilters = Boolean(searchQuery || activeFiltersCount > 0);
 
+  const canToggleScope = Boolean(scope?.canToggleScope);
+  const scopeToggleLabel =
+    viewScope === "all"
+      ? "طلباتي فقط"
+      : scope?.isTopManager
+        ? "كل طلبات الشركة"
+        : "كل طلبات أقسامي";
+
+  const handleToggleScope = () => {
+    onViewScopeChange?.(viewScope === "all" ? "mine" : "all");
+  };
+
   if (isMobile) {
     return (
       <RequestsMobileFilters
@@ -73,6 +90,10 @@ const RequestsFilterBar = memo(function RequestsFilterBar({
         sortValue={sortValue}
         onSortChange={onSortChange}
         canViewAll={canViewAll}
+        scope={scope}
+        viewScope={viewScope}
+        onToggleScope={handleToggleScope}
+        scopeToggleLabel={scopeToggleLabel}
         canCreate={canCreate}
         onOpenAdd={onOpenAdd}
         onRefresh={onRefresh}
@@ -137,6 +158,7 @@ const RequestsFilterBar = memo(function RequestsFilterBar({
             sortValue={sortValue}
             onSortChange={onSortChange}
             canViewAll={canViewAll}
+            scope={scope}
           />
 
           {!canViewAll && (
@@ -186,6 +208,26 @@ const RequestsFilterBar = memo(function RequestsFilterBar({
               sx={{ height: 40 }}
             >
               طلب جديد
+            </Button>
+          )}
+
+          {canToggleScope && (
+            <Button
+              variant={viewScope === "all" ? "contained" : "outlined"}
+              color={viewScope === "all" ? "secondary" : "primary"}
+              size="small"
+              fullWidth
+              startIcon={
+                viewScope === "all" ? (
+                  <PersonOutlinedIcon />
+                ) : (
+                  <GroupsOutlinedIcon />
+                )
+              }
+              onClick={handleToggleScope}
+              sx={{ height: 36, whiteSpace: "nowrap" }}
+            >
+              {scopeToggleLabel}
             </Button>
           )}
 

@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { useIsMobile } from "../../../../shared/hooks/useIsMobile";
 import { useAuth } from "../../../auth/context/AuthContext";
-import { useRequests } from "../../hooks/useRequests";
+import { useRequests, useRequestScope } from "../../hooks/useRequests";
 import { useRequestMutations } from "../../hooks/useRequestMutations";
 import RequestsTable from "../components/RequestsTable";
 import RequestsMobileList from "../components/RequestsMobileList";
@@ -48,11 +48,14 @@ export default function RequestsPage() {
   const urlOrgId = searchParams.get("orgId");
   const urlOrgName = searchParams.get("orgName");
 
-  const canViewAll = can("requests.view_all");
   const canCreate = can("requests.create");
   const canTransfer = can("requests.transfer");
   const canDelete = can("requests.delete");
   const canSelectRows = canTransfer || canDelete;
+
+  const scope = useRequestScope();
+  const [viewScope, setViewScope] = useState("mine");
+  const canViewAll = scope.canToggleScope && viewScope === "all";
 
   const [filterState, setFilterState] = useState(INITIAL_FILTERS);
   const [paginationModel, setPaginationModel] = useState({
@@ -91,21 +94,32 @@ export default function RequestsPage() {
         : null,
       centerId: filterState.centerId ? Number(filterState.centerId) : null,
       organizationId: activeOrg?.id || null,
-      departmentId: filterState.departmentId
-        ? Number(filterState.departmentId)
-        : null,
+      departmentId:
+        filterState.departmentId && filterState.departmentId !== "__none__"
+          ? Number(filterState.departmentId)
+          : null,
+      onlyWithoutDepartment: filterState.departmentId === "__none__",
       primaryRequest: filterState.primaryRequest || null,
       assignedTo: filterState.assignedTo || null,
+      viewScope,
       searchQuery: searchQuery || null,
       searchMode: searchQuery ? searchMode : null,
       isGlobalSearch: Boolean(searchQuery),
     }),
-    [paginationModel, activeSort, filterState, activeOrg, searchQuery, searchMode],
+    [
+      paginationModel,
+      activeSort,
+      filterState,
+      activeOrg,
+      viewScope,
+      searchQuery,
+      searchMode,
+    ],
   );
 
   const { data, isPending, isFetching } = useRequests(queryFilters);
 
-  const handleResetAll = useCallback(() => {
+  const handleResetFiltersOnly = useCallback(() => {
     setFilterState(INITIAL_FILTERS);
     if (searchQuery || urlOrgId) setSearchParams({});
     setPaginationModel((prev) => ({ ...prev, page: 0 }));
@@ -113,13 +127,33 @@ export default function RequestsPage() {
     setSelectedIds([]);
   }, [searchQuery, urlOrgId, setSearchParams]);
 
+  const handleResetAll = useCallback(() => {
+    setFilterState(INITIAL_FILTERS);
+    setViewScope("mine");
+    if (searchQuery || urlOrgId) setSearchParams({});
+    setPaginationModel((prev) => ({ ...prev, page: 0 }));
+    setSortModel([{ field: "lastActivityAt", sort: "desc" }]);
+    setSelectedIds([]);
+  }, [searchQuery, urlOrgId, setSearchParams]);
+
+  const handleViewScopeChange = useCallback((nextScope) => {
+    setViewScope(nextScope);
+    setFilterState((prev) => ({
+      ...prev,
+      assignedTo: "",
+      departmentId: "",
+    }));
+    setPaginationModel((prev) => ({ ...prev, page: 0 }));
+    setSelectedIds([]);
+  }, []);
+
   const {
     createMutation,
     updateMutation,
     transferMutation,
     cloneMutation,
     deleteMutation,
-  } = useRequestMutations({ onResetToDefault: handleResetAll });
+  } = useRequestMutations({ onResetToDefault: handleResetFiltersOnly });
 
   const handleFilterChange = useCallback(
     (key, value) => {
@@ -175,6 +209,9 @@ export default function RequestsPage() {
         sortValue={sortValue}
         onSortChange={handleSortSelectChange}
         canViewAll={canViewAll}
+        scope={scope}
+        viewScope={viewScope}
+        onViewScopeChange={handleViewScopeChange}
         canCreate={canCreate}
         onOpenAdd={() => setAddOpen(true)}
         onRefresh={handleRefresh}

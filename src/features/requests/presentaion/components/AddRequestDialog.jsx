@@ -4,21 +4,27 @@ import {
   Box,
   Button,
   CircularProgress,
+  Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
   Divider,
   MenuItem,
+  Paper,
   Stack,
   TextField,
   Typography,
 } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
+import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import { sanitizeDigitsOnly } from "../../../../core/utils/phoneUtils";
 import ResponsiveDialog from "../../../../shared/components/ResponsiveDialog";
 import { useLookups } from "../../../../shared/lookups/useLookups";
 import { useAuth } from "../../../auth/context/AuthContext";
-import { checkLeadByPhone } from "../../data/requestsRepo";
+import {
+  checkDuplicateRequests,
+  checkLeadByPhone,
+} from "../../data/requestsRepo";
 import OrganizationAutocomplete from "./OrganizationAutocomplete";
 import ExtraPhonesInput from "./ExtraPhonesInput";
 
@@ -53,7 +59,25 @@ const AddRequestDialog = memo(function AddRequestDialog({
 
   const [form, setForm] = useState(INITIAL_FORM);
   const [leadStatus, setLeadStatus] = useState("idle"); // idle | checking | existing | new
+  const [deptManuallySet, setDeptManuallySet] = useState(false);
+  const [checkingDupes, setCheckingDupes] = useState(false);
+  const [duplicateMatches, setDuplicateMatches] = useState([]);
   const [error, setError] = useState("");
+
+  const effectiveAssignedTo = canAssignOthers
+    ? form.assignedTo || user?.id
+    : user?.id;
+
+  const effectiveAssignee = useMemo(
+    () => (lookups?.employees ?? []).find((e) => e.id === effectiveAssignedTo),
+    [lookups?.employees, effectiveAssignedTo],
+  );
+
+  const effectiveDepartmentId = deptManuallySet
+    ? form.departmentId
+    : effectiveAssignee?.department_id
+      ? String(effectiveAssignee.department_id)
+      : "";
 
   const defaultCountryId = useMemo(() => {
     const countries = lookups?.countries ?? [];
@@ -86,6 +110,9 @@ const AddRequestDialog = memo(function AddRequestDialog({
   const handleClose = () => {
     setForm(INITIAL_FORM);
     setLeadStatus("idle");
+    setDeptManuallySet(false);
+    setDuplicateMatches([]);
+    setCheckingDupes(false);
     setError("");
     onClose();
   };
@@ -144,6 +171,37 @@ const AddRequestDialog = memo(function AddRequestDialog({
     });
   };
 
+  const performSave = async () => {
+    setError("");
+    try {
+      await onSubmit({
+        leadPhone: form.leadPhone.trim(),
+        leadName: leadStatus === "new" ? form.leadName.trim() : null,
+        roleInOrg: leadStatus === "new" ? form.roleInOrg.trim() : null,
+        extraPhones: leadStatus === "new" ? form.extraPhones : [],
+        requestTypeId: Number(form.requestTypeId),
+        stageId: Number(form.stageId),
+        countryId: Number(effectiveCountryId),
+        governorateId:
+          isEgypt && form.governorateId ? Number(form.governorateId) : null,
+        centerId: isEgypt && form.centerId ? Number(form.centerId) : null,
+        organizationId: form.organization?.id || null,
+        address: form.address.trim() || null,
+        locationUrl: form.locationUrl.trim() || null,
+        primaryRequest: form.primaryRequest.trim(),
+        secondaryRequest: form.secondaryRequest.trim() || null,
+        assignedTo: effectiveAssignedTo,
+        departmentId: effectiveDepartmentId
+          ? Number(effectiveDepartmentId)
+          : null,
+      });
+      handleClose();
+    } catch (err) {
+      setDuplicateMatches([]);
+      setError(err.message || "حدث خطأ أثناء حفظ الطلب");
+    }
+  };
+
   const handleFormSubmit = async (e) => {
     e.preventDefault();
     setError("");
@@ -169,31 +227,29 @@ const AddRequestDialog = memo(function AddRequestDialog({
       return setError("الطلب الرئيسي مطلوب");
     }
 
-    try {
-      await onSubmit({
-        leadPhone: form.leadPhone.trim(),
-        leadName: leadStatus === "new" ? form.leadName.trim() : null,
-        roleInOrg: leadStatus === "new" ? form.roleInOrg.trim() : null,
-        extraPhones: leadStatus === "new" ? form.extraPhones : [],
-        requestTypeId: Number(form.requestTypeId),
-        stageId: Number(form.stageId),
-        countryId: Number(effectiveCountryId),
-        governorateId: isEgypt && form.governorateId ? Number(form.governorateId) : null,
-        centerId: isEgypt && form.centerId ? Number(form.centerId) : null,
-        organizationId: form.organization?.id || null,
-        address: form.address.trim() || null,
-        locationUrl: form.locationUrl.trim() || null,
-        primaryRequest: form.primaryRequest.trim(),
-        secondaryRequest: form.secondaryRequest.trim() || null,
-        assignedTo: canAssignOthers
-          ? form.assignedTo || user?.id
-          : user?.id,
-        departmentId: form.departmentId ? Number(form.departmentId) : null,
-      });
-      handleClose();
-    } catch (err) {
-      setError(err.message || "حدث خطأ أثناء حفظ الطلب");
+    // فحص تلقائي قبل الحفظ عن أي طلب سابق لنفس العميل عند نفس الموظف
+    if (leadStatus === "existing") {
+      setCheckingDupes(true);
+      try {
+        const dupes = await checkDuplicateRequests(
+          {
+            leadPhone: form.leadPhone.trim(),
+            assignedTo: effectiveAssignedTo,
+          },
+          lookups,
+        );
+        if (dupes.length > 0) {
+          setDuplicateMatches(dupes);
+          return;
+        }
+      } catch (err) {
+        return setError(err.message || "تعذر التحقق من الطلبات السابقة");
+      } finally {
+        setCheckingDupes(false);
+      }
     }
+
+    await performSave();
   };
 
   return (
@@ -416,12 +472,15 @@ const AddRequestDialog = memo(function AddRequestDialog({
                   fullWidth
                   size="small"
                   label="القسم (اختياري)"
-                  value={form.departmentId}
-                  onChange={(e) => handleChange("departmentId", e.target.value)}
+                  value={effectiveDepartmentId}
+                  onChange={(e) => {
+                    setDeptManuallySet(true);
+                    handleChange("departmentId", e.target.value);
+                  }}
                 >
                   <MenuItem value="">بدون قسم</MenuItem>
                   {(lookups?.departments ?? []).map((d) => (
-                    <MenuItem key={d.id} value={d.id}>
+                    <MenuItem key={d.id} value={String(d.id)}>
                       {d.name_ar}
                     </MenuItem>
                   ))}
@@ -472,14 +531,120 @@ const AddRequestDialog = memo(function AddRequestDialog({
         </DialogContent>
 
         <DialogActions sx={{ px: 3, py: 1.5 }}>
-          <Button onClick={handleClose} color="inherit" disabled={submitting}>
+          <Button
+            onClick={handleClose}
+            color="inherit"
+            disabled={submitting || checkingDupes}
+          >
             إلغاء
           </Button>
-          <Button type="submit" variant="contained" disabled={submitting}>
-            {submitting ? "جاري الحفظ..." : "حفظ الطلب"}
+          <Button
+            type="submit"
+            variant="contained"
+            disabled={submitting || checkingDupes}
+          >
+            {checkingDupes
+              ? "جاري الفحص..."
+              : submitting
+                ? "جاري الحفظ..."
+                : "حفظ الطلب"}
           </Button>
         </DialogActions>
       </Box>
+
+      {/* نافذة تأكيد التكرار */}
+      <Dialog
+        open={duplicateMatches.length > 0}
+        onClose={() => setDuplicateMatches([])}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            gap: 1,
+            color: "warning.dark",
+            fontWeight: 700,
+          }}
+        >
+          <WarningAmberIcon color="warning" />
+          تنبيه: يوجد طلب سابق لنفس العميل
+        </DialogTitle>
+        <DialogContent dividers>
+          <Stack spacing={1.5}>
+            <Alert severity="warning">
+              {effectiveAssignedTo === user?.id
+                ? `لقينا عندك (${duplicateMatches.length}) طلب سابق لنفس العميل. متأكد إنك عايز تضيف طلب جديد ولا تكمل على القديم؟`
+                : `لقينا (${duplicateMatches.length}) طلب سابق لنفس العميل عند نفس الموظف (${effectiveAssignee?.full_name || "—"}). متأكد إنك عايز تضيف طلب جديد مختلف؟`}
+            </Alert>
+
+            {duplicateMatches.map((item) => (
+              <Paper
+                key={item.id}
+                elevation={0}
+                sx={{
+                  p: 1.5,
+                  border: 1,
+                  borderColor: "divider",
+                  borderRadius: 2,
+                  bgcolor: "background.subtle",
+                }}
+              >
+                <Stack spacing={0.5}>
+                  <Typography variant="body2" fontWeight={700} color="primary.main">
+                    {item.code} • {item.requestTypeName} • {item.stageName}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    الرقم: {item.leadPhone} • المسؤول: {item.assignedToName}
+                  </Typography>
+                  <Typography variant="body2" sx={{ whiteSpace: "pre-line" }}>
+                    <strong>الطلب الرئيسي:</strong> {item.primaryRequest}
+                  </Typography>
+                  {item.secondaryRequest && (
+                    <Typography
+                      variant="caption"
+                      color="text.secondary"
+                      sx={{ whiteSpace: "pre-line" }}
+                    >
+                      <strong>الطلب الفرعي:</strong> {item.secondaryRequest}
+                    </Typography>
+                  )}
+                  <Typography variant="caption" color="text.muted">
+                    آخر نشاط:{" "}
+                    {item.lastActivityAt
+                      ? new Intl.DateTimeFormat("ar-EG", {
+                          year: "numeric",
+                          month: "short",
+                          day: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        }).format(new Date(item.lastActivityAt))
+                      : "—"}
+                  </Typography>
+                </Stack>
+              </Paper>
+            ))}
+          </Stack>
+        </DialogContent>
+        <DialogActions sx={{ px: 2.5, py: 1.5 }}>
+          <Button
+            onClick={() => setDuplicateMatches([])}
+            color="inherit"
+            disabled={submitting}
+          >
+            إلغاء
+          </Button>
+          <Button
+            variant="contained"
+            color="warning"
+            disabled={submitting}
+            onClick={performSave}
+          >
+            {submitting ? "جاري الحفظ..." : "إضافة طلب جديد رغم التكرار"}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </ResponsiveDialog>
   );
 });

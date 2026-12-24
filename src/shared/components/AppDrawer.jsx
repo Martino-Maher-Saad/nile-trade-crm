@@ -16,6 +16,7 @@ import {
 } from "@mui/material";
 import DashboardOutlinedIcon from "@mui/icons-material/DashboardOutlined";
 import BusinessOutlinedIcon from "@mui/icons-material/BusinessOutlined";
+import AutoAwesomeOutlinedIcon from "@mui/icons-material/AutoAwesomeOutlined";
 import AssignmentOutlinedIcon from "@mui/icons-material/AssignmentOutlined";
 import NotificationsActiveOutlinedIcon from "@mui/icons-material/NotificationsActiveOutlined";
 import EventNoteOutlinedIcon from "@mui/icons-material/EventNoteOutlined";
@@ -61,6 +62,12 @@ const AppDrawer = memo(function AppDrawer({ open, onToggle, isMobile = false }) 
         label: t("drawer.organizations"),
         icon: <BusinessOutlinedIcon fontSize="small" />,
         roles: ROUTE_ROLES.organizations,
+      },
+      {
+        path: "/oya-leads",
+        label: t("drawer.oya_leads"),
+        icon: <AutoAwesomeOutlinedIcon fontSize="small" />,
+        roles: ROUTE_ROLES.oyaLeads,
       },
       {
         path: "/daily-reports",

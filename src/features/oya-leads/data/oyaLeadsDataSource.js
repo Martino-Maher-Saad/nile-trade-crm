@@ -1,0 +1,97 @@
+import { supabase } from "../../../core/lib/supabaseClient";
+
+const OYA_LEAD_COLUMNS = [
+  "external_id",
+  "organization_id",
+  "phone",
+  "claimed_by",
+  "claimed_at",
+  "score",
+  "fit_reason",
+  "opening_line",
+  "proof_url",
+  "website",
+  "products",
+  "machines_now",
+  "machines_wanted",
+  "whatsapp_text",
+  "result",
+  "whatsapp_consent_at",
+  "created_at",
+  "updated_at",
+].join(", ");
+
+export async function fetchOyaLeads({ resultFilter = "all", claimFilter = "all" } = {}) {
+  let query = supabase
+    .from("oya_leads")
+    .select(OYA_LEAD_COLUMNS)
+    .order("created_at", { ascending: false })
+    .limit(300);
+
+  if (resultFilter === "unset") {
+    query = query.is("result", null);
+  } else if (resultFilter && resultFilter !== "all") {
+    query = query.eq("result", resultFilter);
+  }
+
+  if (claimFilter === "unclaimed") {
+    query = query.is("claimed_by", null);
+  } else if (claimFilter === "claimed") {
+    query = query.not("claimed_by", "is", null);
+  }
+
+  const { data: rows, error } = await query;
+  if (error) throw error;
+  if (!rows || rows.length === 0) return [];
+
+  const orgIds = [...new Set(rows.map((r) => r.organization_id).filter(Boolean))];
+  const orgMap = new Map();
+
+  if (orgIds.length > 0) {
+    const { data: orgs, error: orgError } = await supabase
+      .from("organizations")
+      .select("id, name, governorate_id, address")
+      .in("id", orgIds);
+
+    if (!orgError && orgs) {
+      for (const org of orgs) {
+        orgMap.set(org.id, org);
+      }
+    }
+  }
+
+  return rows.map((row) => ({
+    ...row,
+    organization: orgMap.get(row.organization_id) || null,
+  }));
+}
+
+export async function updateOyaLead(externalId, patch) {
+  const { data, error } = await supabase
+    .from("oya_leads")
+    .update(patch)
+    .eq("external_id", externalId)
+    .select(OYA_LEAD_COLUMNS)
+    .single();
+
+  if (error) throw error;
+  return data;
+}
+
+export async function requestOyaMessage(payload) {
+  const { data, error } = await supabase.functions.invoke("oya-message", {
+    body: payload,
+  });
+
+  if (error) {
+    throw new Error(
+      error.message || "تعذر الاتصال بخدمة OYA — يمكنك كتابة الرسالة يدوياً",
+    );
+  }
+
+  if (data?.error) {
+    throw new Error(data.error);
+  }
+
+  return data;
+}

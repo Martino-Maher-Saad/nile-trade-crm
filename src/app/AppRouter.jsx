@@ -6,6 +6,7 @@ import LoginPage from "../features/auth/ui/LoginPage";
 import RequestsPage from "../features/requests/presentaion/pages/RequestsPage";
 import RemindersPage from "../features/reminders/presentation/pages/RemindersPage";
 import OrganizationsPage from "../features/organizations/presentation/pages/OrganizationsPage";
+import OyaLeadsPage from "../features/oya-leads/presentation/pages/OyaLeadsPage";
 import DailyReportsPage from "../features/daily-reports/presentation/pages/DailyReportsPage";
 import AdminReportsPage from "../features/admin-reports/presentation/pages/AdminReportsPage";
 import SettingsPage from "../features/settings/presentation/pages/SettingsPage";
@@ -70,6 +71,12 @@ export default function AppRouter() {
               path="/organizations"
               element={<OrganizationsPage />}
             />
+          </Route>
+
+          <Route
+            element={<ProtectedRoute allowedRoles={ROUTE_ROLES.oyaLeads} />}
+          >
+            <Route path="/oya-leads" element={<OyaLeadsPage />} />
           </Route>
 
           <Route

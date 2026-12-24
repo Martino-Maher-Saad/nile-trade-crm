@@ -69,21 +69,68 @@ function applySoloNone(selected) {
   return codes;
 }
 
+function arraysEqual(a = [], b = []) {
+  if (a.length !== b.length) return false;
+  const sa = [...a].sort();
+  const sb = [...b].sort();
+  return sa.every((val, idx) => val === sb[idx]);
+}
+
 export default function OyaLeadDrawer({ lead, onClose }) {
   const { user } = useAuth();
   const { data: lookups } = useLookups();
   const updateMutation = useUpdateOyaLead();
 
   const [activeTab, setActiveTab] = useState(0);
+  const [claimedBy, setClaimedBy] = useState(null);
   const [products, setProducts] = useState([]);
   const [machinesNow, setMachinesNow] = useState([]);
   const [machinesWanted, setMachinesWanted] = useState([]);
   const [whatsappText, setWhatsappText] = useState("");
   const [consentChecked, setConsentChecked] = useState(false);
+  const [whatsappOpened, setWhatsappOpened] = useState(false);
   const [result, setResult] = useState("");
   const [generating, setGenerating] = useState(false);
   const [feedback, setFeedback] = useState(null);
   const [convertOpen, setConvertOpen] = useState(false);
+  const [savedSnapshot, setSavedSnapshot] = useState(null);
+
+  const leadId = lead?.external_id || null;
+
+  // لا يعيد تصفير الفورم إلا عند فتح عميل مختلف فقط
+  useEffect(() => {
+    if (!leadId || !lead) return;
+    const initialWanted = lead.machines_wanted || [];
+    const alreadyCompletedInDb = Boolean(
+      lead.claimed_by &&
+        lead.whatsapp_text?.trim() &&
+        lead.whatsapp_consent_at &&
+        lead.result,
+    );
+
+    const snapshot = {
+      claimedBy: lead.claimed_by || null,
+      products: lead.products || [],
+      machinesNow: lead.machines_now || [],
+      machinesWanted: initialWanted.filter((c) => c !== "none"),
+      whatsappText: (lead.whatsapp_text || "").trim(),
+      consentChecked: Boolean(lead.whatsapp_consent_at),
+      result: lead.result || "",
+    };
+
+    setActiveTab(0);
+    setClaimedBy(lead.claimed_by || null);
+    setProducts(lead.products || []);
+    setMachinesNow(lead.machines_now || []);
+    setMachinesWanted(initialWanted);
+    setWhatsappText(lead.whatsapp_text || "");
+    setConsentChecked(Boolean(lead.whatsapp_consent_at));
+    setWhatsappOpened(alreadyCompletedInDb);
+    setResult(lead.result || "");
+    setSavedSnapshot(snapshot);
+    setFeedback(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [leadId]);
 
   const govName = useMemo(() => {
     const govId = lead?.organization?.governorate_id;
@@ -93,22 +140,10 @@ export default function OyaLeadDrawer({ lead, onClose }) {
   }, [lookups?.governorates, lead]);
 
   const claimedByName = useMemo(() => {
-    if (!lead?.claimed_by) return "غير مستلم";
-    const emp = (lookups?.employees ?? []).find((e) => e.id === lead.claimed_by);
+    if (!claimedBy) return "غير مستلم";
+    const emp = (lookups?.employees ?? []).find((e) => e.id === claimedBy);
     return emp?.full_name || "موظف";
-  }, [lookups?.employees, lead?.claimed_by]);
-
-  useEffect(() => {
-    if (!lead) return;
-    setActiveTab(0);
-    setProducts(lead.products || []);
-    setMachinesNow(lead.machines_now || []);
-    setMachinesWanted(lead.machines_wanted || []);
-    setWhatsappText(lead.whatsapp_text || "");
-    setConsentChecked(Boolean(lead.whatsapp_consent_at));
-    setResult(lead.result || "");
-    setFeedback(null);
-  }, [lead]);
+  }, [lookups?.employees, claimedBy]);
 
   if (!lead) return null;
 
@@ -116,39 +151,45 @@ export default function OyaLeadDrawer({ lead, onClose }) {
   const canCall = isPhoneDevice();
   const isConverted = Boolean(lead.converted_request_id);
 
-  // شروط التحويل لطلب: استلام + اختيار الماكينات + رسالة الواتساب والموافقة + النتيجة
-  const isClaimed = Boolean(lead.claimed_by);
-  const hasMachinesSelected = machinesWanted.length > 0;
-  const hasWhatsappReady = Boolean(whatsappText.trim()) && consentChecked;
-  const hasResult = Boolean(result);
-  const canConvert =
-    isClaimed && hasMachinesSelected && hasWhatsappReady && hasResult;
-
   // إزالة "none" من machines_wanted قبل إرسالها لـ OYA أو حفظها في العمود
   const cleanWantedForOya = machinesWanted.filter((c) => c !== "none");
 
-  const handleClaim = async () => {
-    setFeedback(null);
-    try {
-      await updateMutation.mutateAsync({
-        externalId: lead.external_id,
-        patch: { claimed_by: user?.id },
-      });
-      setFeedback({ type: "success", text: "تم استلام العميل بنجاح" });
-    } catch (err) {
-      setFeedback({
-        type: "error",
-        text: err.message || "تعذر استلام العميل",
-      });
-    }
+  // مقارنة التغييرات الفعلية مع آخر نسخة محفوظة في الداتابيز
+  const hasChanges = savedSnapshot
+    ? claimedBy !== savedSnapshot.claimedBy ||
+      !arraysEqual(products, savedSnapshot.products) ||
+      !arraysEqual(machinesNow, savedSnapshot.machinesNow) ||
+      !arraysEqual(cleanWantedForOya, savedSnapshot.machinesWanted) ||
+      whatsappText.trim() !== savedSnapshot.whatsappText ||
+      consentChecked !== savedSnapshot.consentChecked ||
+      result !== savedSnapshot.result
+    : false;
+
+  // التسلسل الإجباري في المتصفح (كلها بتتجمع في ريكويست حفظ واحد فقط!)
+  const isClaimed = Boolean(claimedBy);
+  const hasMachinesSelected = isClaimed && machinesWanted.length > 0;
+  const hasWhatsappText = hasMachinesSelected && Boolean(whatsappText.trim());
+  const hasConsent = hasWhatsappText && consentChecked;
+  const hasSentWhatsapp = hasConsent && whatsappOpened;
+  const hasResult = hasSentWhatsapp && Boolean(result);
+
+  const canSave = hasResult && hasChanges;
+  const canConvert = hasResult && !hasChanges;
+
+  const handleClaimLocal = () => {
+    setClaimedBy(user?.id || null);
+    setFeedback({
+      type: "info",
+      text: "تم الاستلام مؤقتاً في المتصفح — سيُحفظ كل شيء في ريكويست واحد عند الضغط على «7. حفظ التعديلات»",
+    });
   };
 
   const handleGenerateMessage = async () => {
-    if (machinesWanted.length === 0) {
+    if (!hasMachinesSelected) {
       setActiveTab(0);
       setFeedback({
         type: "warning",
-        text: "يرجى تحديد الماكينات المطلوبة أولاً (أو اختيار «لا يوجد طلب ماكينة حالياً»)",
+        text: "يرجى استلام العميل واختيار الماكينات المطلوبة أولاً",
       });
       return;
     }
@@ -169,11 +210,13 @@ export default function OyaLeadDrawer({ lead, onClose }) {
           : "";
 
       const combined = `${(data?.message || "").trim()}${fileLines}`.trim();
-      if (combined) setWhatsappText(combined);
+      if (combined) {
+        setWhatsappText(combined);
+      }
 
       setFeedback({
         type: "success",
-        text: "تم توليد الرسالة ودمج الروابط داخلها — اضغط «حفظ التعديلات» للاحتفاظ بها",
+        text: "تم توليد الرسالة ودمج الروابط في المتصفح — ستُحفظ مع باقي البيانات عند الضغط على «حفظ التعديلات»",
       });
     } catch (err) {
       setFeedback({
@@ -185,44 +228,6 @@ export default function OyaLeadDrawer({ lead, onClose }) {
     }
   };
 
-  const handleSave = async () => {
-    if (machinesWanted.length === 0) {
-      setActiveTab(0);
-      setFeedback({
-        type: "warning",
-        text: "خانة «الماكينات المطلوبة» إجبارية — اختر الماكينة أو «لا يوجد طلب ماكينة حالياً»",
-      });
-      return;
-    }
-
-    setFeedback(null);
-    try {
-      const patch = {
-        products,
-        machines_now: machinesNow,
-        machines_wanted: cleanWantedForOya,
-        whatsapp_text: whatsappText.trim() || null,
-        result: result || null,
-        whatsapp_consent_at: consentChecked
-          ? lead.whatsapp_consent_at || new Date().toISOString()
-          : null,
-      };
-      if (!lead.claimed_by) {
-        patch.claimed_by = user?.id;
-      }
-      await updateMutation.mutateAsync({
-        externalId: lead.external_id,
-        patch,
-      });
-      setFeedback({ type: "success", text: "تم حفظ التعديلات بنجاح" });
-    } catch (err) {
-      setFeedback({
-        type: "error",
-        text: err.message || "حدث خطأ أثناء الحفظ",
-      });
-    }
-  };
-
   const handleOpenWhatsApp = () => {
     const url = buildWhatsAppUrlWithText(lead.phone, whatsappText.trim());
     if (!url) return;
@@ -231,15 +236,70 @@ export default function OyaLeadDrawer({ lead, onClose }) {
     } else {
       window.open(url, "_blank", "noopener,noreferrer");
     }
+    setWhatsappOpened(true);
+    setFeedback({
+      type: "info",
+      text: "تم فتح واتساب بيزنس — اختر نتيجة التواصل ثم اضغط «حفظ التعديلات»",
+    });
+  };
+
+  const handleSave = async () => {
+    if (!canSave) return;
+    setFeedback(null);
+    try {
+      await updateMutation.mutateAsync({
+        externalId: lead.external_id,
+        patch: {
+          claimed_by: claimedBy,
+          products,
+          machines_now: machinesNow,
+          machines_wanted: cleanWantedForOya,
+          whatsapp_text: whatsappText.trim() || null,
+          result: result || null,
+          whatsapp_consent_at: consentChecked
+            ? lead.whatsapp_consent_at || new Date().toISOString()
+            : null,
+        },
+      });
+      setSavedSnapshot({
+        claimedBy,
+        products: [...products],
+        machinesNow: [...machinesNow],
+        machinesWanted: [...cleanWantedForOya],
+        whatsappText: whatsappText.trim(),
+        consentChecked,
+        result,
+      });
+      setFeedback({
+        type: "success",
+        text: "تم حفظ كل البيانات في ريكويست واحد بنجاح — يمكنك الآن الضغط على «تحويل لطلب»",
+      });
+    } catch (err) {
+      setFeedback({
+        type: "error",
+        text: err.message || "حدث خطأ أثناء الحفظ",
+      });
+    }
   };
 
   const draftLead = {
     ...lead,
+    claimed_by: claimedBy,
     products,
     machines_now: machinesNow,
     machines_wanted: cleanWantedForOya,
     whatsapp_text: whatsappText,
   };
+
+  const stepChips = [
+    { label: "1. استلام", done: isClaimed },
+    { label: "2. الماكينات", done: hasMachinesSelected },
+    { label: "3. الرسالة", done: hasWhatsappText },
+    { label: "4. موافقة", done: hasConsent },
+    { label: "5. إرسال واتساب", done: hasSentWhatsapp },
+    { label: "6. النتيجة", done: hasResult },
+    { label: "7. حفظ", done: canConvert },
+  ];
 
   return (
     <>
@@ -249,7 +309,7 @@ export default function OyaLeadDrawer({ lead, onClose }) {
         onClose={onClose}
         PaperProps={{
           sx: {
-            width: { xs: "100%", sm: 680, md: 720 },
+            width: { xs: "100%", sm: 680, md: 740 },
             maxWidth: "100vw",
             display: "flex",
             flexDirection: "column",
@@ -257,7 +317,7 @@ export default function OyaLeadDrawer({ lead, onClose }) {
         }}
       >
         {/* Header */}
-        <Box sx={{ px: 2, pt: 2, pb: 1, borderBottom: 1, borderColor: "divider" }}>
+        <Box sx={{ px: 2.5, pt: 2, pb: 1, borderBottom: 1, borderColor: "divider" }}>
           <Stack
             direction="row"
             sx={{
@@ -304,7 +364,10 @@ export default function OyaLeadDrawer({ lead, onClose }) {
 
           <Tabs
             value={activeTab}
-            onChange={(_, val) => setActiveTab(val)}
+            onChange={(_, val) => {
+              if (val === 1 && !hasMachinesSelected) return;
+              setActiveTab(val);
+            }}
             sx={{ mt: 1, minHeight: 40 }}
           >
             <Tab
@@ -313,81 +376,45 @@ export default function OyaLeadDrawer({ lead, onClose }) {
             />
             <Tab
               label="2. الواتساب والنتيجة"
+              disabled={!hasMachinesSelected}
               sx={{ minHeight: 40, py: 0.5, fontWeight: 600 }}
             />
           </Tabs>
 
-          {/* شريط خطوات التحويل */}
           {!isConverted && (
             <Stack
               direction="row"
-              spacing={1}
+              spacing={0.75}
               sx={{
                 mt: 1,
                 mb: 0.5,
                 flexWrap: "wrap",
-                gap: 0.75,
+                gap: 0.5,
                 alignItems: "center",
               }}
             >
-              <Chip
-                size="small"
-                color={isClaimed ? "success" : "default"}
-                variant={isClaimed ? "filled" : "outlined"}
-                icon={
-                  isClaimed ? (
-                    <CheckCircleOutlinedIcon />
-                  ) : (
-                    <RadioButtonUncheckedIcon />
-                  )
-                }
-                label="استلام العميل"
-              />
-              <Chip
-                size="small"
-                color={hasMachinesSelected ? "success" : "default"}
-                variant={hasMachinesSelected ? "filled" : "outlined"}
-                icon={
-                  hasMachinesSelected ? (
-                    <CheckCircleOutlinedIcon />
-                  ) : (
-                    <RadioButtonUncheckedIcon />
-                  )
-                }
-                label="اختيار الماكينات"
-              />
-              <Chip
-                size="small"
-                color={hasWhatsappReady ? "success" : "default"}
-                variant={hasWhatsappReady ? "filled" : "outlined"}
-                icon={
-                  hasWhatsappReady ? (
-                    <CheckCircleOutlinedIcon />
-                  ) : (
-                    <RadioButtonUncheckedIcon />
-                  )
-                }
-                label="رسالة الواتساب والموافقة"
-              />
-              <Chip
-                size="small"
-                color={hasResult ? "success" : "default"}
-                variant={hasResult ? "filled" : "outlined"}
-                icon={
-                  hasResult ? (
-                    <CheckCircleOutlinedIcon />
-                  ) : (
-                    <RadioButtonUncheckedIcon />
-                  )
-                }
-                label="تحديد النتيجة"
-              />
+              {stepChips.map((step) => (
+                <Chip
+                  key={step.label}
+                  size="small"
+                  color={step.done ? "success" : "default"}
+                  variant={step.done ? "filled" : "outlined"}
+                  icon={
+                    step.done ? (
+                      <CheckCircleOutlinedIcon />
+                    ) : (
+                      <RadioButtonUncheckedIcon />
+                    )
+                  }
+                  label={step.label}
+                />
+              ))}
             </Stack>
           )}
         </Box>
 
         {/* Body */}
-        <Box sx={{ p: 2, overflowY: "auto", flex: 1 }}>
+        <Box sx={{ p: 2.5, overflowY: "auto", flex: 1 }}>
           <Stack spacing={2}>
             {feedback && (
               <Alert severity={feedback.type} onClose={() => setFeedback(null)}>
@@ -397,10 +424,9 @@ export default function OyaLeadDrawer({ lead, onClose }) {
 
             {activeTab === 0 && (
               <Stack spacing={2}>
-                {/* Pre-call compact card */}
                 <Box
                   sx={{
-                    p: 1.5,
+                    p: 1.75,
                     borderRadius: 2,
                     border: 1,
                     borderColor: "divider",
@@ -437,19 +463,24 @@ export default function OyaLeadDrawer({ lead, onClose }) {
                             اتصال
                           </Button>
                         )}
-                        {!lead.claimed_by ? (
+                        {!isClaimed ? (
                           <Button
                             size="small"
                             variant="contained"
-                            onClick={handleClaim}
-                            disabled={updateMutation.isPending}
+                            onClick={handleClaimLocal}
                           >
-                            استلام الليد
+                            1. استلام الليد
                           </Button>
                         ) : (
                           <Chip
                             size="small"
-                            label={`المستلم: ${claimedByName}`}
+                            color="success"
+                            variant="outlined"
+                            label={
+                              lead.claimed_by
+                                ? `المستلم: ${claimedByName}`
+                                : `مستلم (بانتظار الحفظ): ${claimedByName}`
+                            }
                           />
                         )}
                       </Stack>
@@ -516,10 +547,16 @@ export default function OyaLeadDrawer({ lead, onClose }) {
                   </Stack>
                 </Box>
 
-                {/* 3 Qualification lists */}
+                {!isClaimed && (
+                  <Alert severity="info">
+                    اضغط <strong>«1. استلام الليد»</strong> أولاً لفتح خطوة اختيار الماكينات والمنتجات.
+                  </Alert>
+                )}
+
                 <Autocomplete
                   multiple
                   size="small"
+                  disabled={!isClaimed}
                   options={OYA_PRODUCTS}
                   getOptionLabel={(opt) => opt.label}
                   value={OYA_PRODUCTS.filter((p) => products.includes(p.code))}
@@ -532,6 +569,7 @@ export default function OyaLeadDrawer({ lead, onClose }) {
                 <Autocomplete
                   multiple
                   size="small"
+                  disabled={!isClaimed}
                   options={OYA_MACHINES}
                   getOptionLabel={(opt) => opt.label}
                   value={OYA_MACHINES.filter((m) =>
@@ -546,6 +584,7 @@ export default function OyaLeadDrawer({ lead, onClose }) {
                 <Autocomplete
                   multiple
                   size="small"
+                  disabled={!isClaimed}
                   options={OYA_MACHINES_WANTED}
                   getOptionLabel={(opt) => opt.label}
                   value={OYA_MACHINES_WANTED.filter((m) =>
@@ -556,12 +595,14 @@ export default function OyaLeadDrawer({ lead, onClose }) {
                     <TextField
                       {...params}
                       required
-                      error={machinesWanted.length === 0}
-                      label="الماكينات المطلوبة *"
+                      error={isClaimed && machinesWanted.length === 0}
+                      label="2. الماكينات المطلوبة *"
                       helperText={
-                        machinesWanted.length === 0
-                          ? "إجباري: اختر الماكينة أو «لا يوجد طلب ماكينة حالياً»"
-                          : "اختيار «لا يوجد» لا يُرسل كقيمة لـ OYA"
+                        !isClaimed
+                          ? "تُفتح بعد استلام العميل"
+                          : machinesWanted.length === 0
+                            ? "إجباري: اختر الماكينة أو «لا يوجد طلب ماكينة حالياً»"
+                            : "اختيار «لا يوجد» لا يُرسل كقيمة لـ OYA"
                       }
                     />
                   )}
@@ -569,8 +610,7 @@ export default function OyaLeadDrawer({ lead, onClose }) {
 
                 <Box sx={{ display: "flex", justifyContent: "flex-end", pt: 0.5 }}>
                   <Button
-                    size="small"
-                    variant="outlined"
+                    variant="contained"
                     endIcon={<ArrowBackIcon />}
                     disabled={!hasMachinesSelected}
                     onClick={() => setActiveTab(1)}
@@ -592,7 +632,7 @@ export default function OyaLeadDrawer({ lead, onClose }) {
                   }}
                 >
                   <Typography variant="subtitle2" fontWeight={700}>
-                    رسالة الواتساب والروابط
+                    3. رسالة الواتساب والروابط
                   </Typography>
                   <Button
                     size="small"
@@ -605,7 +645,7 @@ export default function OyaLeadDrawer({ lead, onClose }) {
                       )
                     }
                     onClick={handleGenerateMessage}
-                    disabled={generating}
+                    disabled={generating || !hasMachinesSelected}
                   >
                     {generating ? "جاري التوليد..." : "توليد من OYA"}
                   </Button>
@@ -617,34 +657,47 @@ export default function OyaLeadDrawer({ lead, onClose }) {
                   minRows={6}
                   maxRows={12}
                   size="small"
-                  placeholder="اكتب رسالة الواتساب هنا أو اضغط «توليد من OYA» (تُحفظ الرسالة مع الروابط تلقائياً داخل بيانات العميل)"
+                  disabled={!hasMachinesSelected}
+                  placeholder="اكتب رسالة الواتساب هنا أو اضغط «توليد من OYA» (تُحفظ الرسالة مع الروابط تلقائياً في ريكويست الحفظ)"
                   value={whatsappText}
-                  onChange={(e) => setWhatsappText(e.target.value)}
+                  onChange={(e) => {
+                    const nextVal = e.target.value;
+                    setWhatsappText(nextVal);
+                    if (!nextVal.trim()) {
+                      setConsentChecked(false);
+                      setWhatsappOpened(false);
+                    }
+                  }}
                 />
 
                 <FormControlLabel
+                  disabled={!hasWhatsappText}
                   control={
                     <Checkbox
                       checked={consentChecked}
-                      onChange={(e) => setConsentChecked(e.target.checked)}
+                      onChange={(e) => {
+                        const checked = e.target.checked;
+                        setConsentChecked(checked);
+                        if (!checked) setWhatsappOpened(false);
+                      }}
                       size="small"
                     />
                   }
                   label={
                     <Typography variant="body2">
-                      العميل وافق على استقبال رسالة واتساب
+                      4. العميل وافق على استقبال رسالة واتساب
                     </Typography>
                   }
                 />
 
                 <Button
-                  variant="outlined"
+                  variant={hasSentWhatsapp ? "outlined" : "contained"}
                   color="success"
                   startIcon={<WhatsAppIcon />}
-                  disabled={!consentChecked}
+                  disabled={!hasConsent}
                   onClick={handleOpenWhatsApp}
                 >
-                  فتح واتساب بيزنس بالرسالة
+                  5. فتح واتساب بيزنس وإرسال الرسالة
                 </Button>
 
                 <Divider />
@@ -652,17 +705,22 @@ export default function OyaLeadDrawer({ lead, onClose }) {
                 <TextField
                   select
                   required
-                  error={!hasResult}
+                  disabled={!hasSentWhatsapp}
+                  error={hasSentWhatsapp && !result}
                   fullWidth
                   size="small"
-                  label="نتيجة التواصل (OYA Result) *"
+                  label="6. نتيجة التواصل (OYA Result) *"
                   value={result}
                   onChange={(e) => setResult(e.target.value)}
                   helperText={
-                    !hasResult ? "إجباري قبل تحويل العميل لطلب" : undefined
+                    !hasSentWhatsapp
+                      ? "تُفتح بعد الضغط على إرسال رسالة الواتساب"
+                      : !result
+                        ? "اختر النتيجة لفتح زرار «حفظ التعديلات»"
+                        : undefined
                   }
                 >
-                  <MenuItem value="">— غير محدد —</MenuItem>
+                  <MenuItem value="">— اختر النتيجة —</MenuItem>
                   {OYA_RESULTS.map((r) => (
                     <MenuItem key={r.code} value={r.code}>
                       {r.label}
@@ -676,13 +734,13 @@ export default function OyaLeadDrawer({ lead, onClose }) {
 
         {/* Footer */}
         <Box sx={{ p: 2, borderTop: 1, borderColor: "divider" }}>
-          {!isConverted && !canConvert && (
+          {!isConverted && !hasResult && (
             <Typography
               variant="caption"
               color="text.secondary"
               sx={{ display: "block", mb: 1 }}
             >
-              لتحويل العميل لطلب، أكمل أولاً: الاستلام، اختيار الماكينات، رسالة الواتساب والموافقة، وتحديد النتيجة.
+              كل الخطوات بتتجمع في المتصفح وتُرسل في ريكويست واحد فقط عند الضغط على «7. حفظ التعديلات».
             </Typography>
           )}
           <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
@@ -690,10 +748,10 @@ export default function OyaLeadDrawer({ lead, onClose }) {
               fullWidth
               variant="contained"
               startIcon={<SaveOutlinedIcon />}
-              disabled={updateMutation.isPending}
+              disabled={!canSave || updateMutation.isPending}
               onClick={handleSave}
             >
-              {updateMutation.isPending ? "جاري الحفظ..." : "حفظ التعديلات"}
+              {updateMutation.isPending ? "جاري الحفظ..." : "7. حفظ التعديلات"}
             </Button>
             <Button
               fullWidth
@@ -711,7 +769,7 @@ export default function OyaLeadDrawer({ lead, onClose }) {
             >
               {isConverted
                 ? `تم التحويل (#${lead.converted_request_id})`
-                : "تحويل لطلب"}
+                : "8. تحويل لطلب"}
             </Button>
           </Stack>
         </Box>

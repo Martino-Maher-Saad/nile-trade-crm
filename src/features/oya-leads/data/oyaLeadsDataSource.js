@@ -23,15 +23,30 @@ const OYA_LEAD_COLUMNS = [
 ].join(", ");
 
 export async function fetchOyaLeads({
+  tab = "all", // all | unclaimed | claimed_not_converted | converted
   resultFilter = "all",
-  claimFilter = "all",
-  conversionFilter = "all",
+  dateField = "created_at", // created_at | updated_at
+  sortDir = "desc", // desc | asc
+  dateFrom = "",
+  dateTo = "",
+  page = 0,
+  pageSize = 25,
 } = {}) {
+  const from = page * pageSize;
+  const to = from + pageSize - 1;
+  const safeDateField = dateField === "updated_at" ? "updated_at" : "created_at";
+
   let query = supabase
     .from("oya_leads")
-    .select(OYA_LEAD_COLUMNS)
-    .order("created_at", { ascending: false })
-    .limit(300);
+    .select(OYA_LEAD_COLUMNS, { count: "exact" });
+
+  if (tab === "unclaimed") {
+    query = query.is("claimed_by", null);
+  } else if (tab === "claimed_not_converted") {
+    query = query.not("claimed_by", "is", null).is("converted_request_id", null);
+  } else if (tab === "converted") {
+    query = query.not("converted_request_id", "is", null);
+  }
 
   if (resultFilter === "unset") {
     query = query.is("result", null);
@@ -39,21 +54,22 @@ export async function fetchOyaLeads({
     query = query.eq("result", resultFilter);
   }
 
-  if (claimFilter === "unclaimed") {
-    query = query.is("claimed_by", null);
-  } else if (claimFilter === "claimed") {
-    query = query.not("claimed_by", "is", null);
+  if (dateFrom) {
+    query = query.gte(safeDateField, `${dateFrom}T00:00:00`);
+  }
+  if (dateTo) {
+    query = query.lte(safeDateField, `${dateTo}T23:59:59.999`);
   }
 
-  if (conversionFilter === "not_converted") {
-    query = query.is("converted_request_id", null);
-  } else if (conversionFilter === "converted") {
-    query = query.not("converted_request_id", "is", null);
-  }
+  query = query
+    .order(safeDateField, { ascending: sortDir === "asc" })
+    .range(from, to);
 
-  const { data: rows, error } = await query;
+  const { data: rows, error, count } = await query;
   if (error) throw error;
-  if (!rows || rows.length === 0) return [];
+  if (!rows || rows.length === 0) {
+    return { items: [], totalCount: count ?? 0 };
+  }
 
   const orgIds = [...new Set(rows.map((r) => r.organization_id).filter(Boolean))];
   const orgMap = new Map();
@@ -71,10 +87,13 @@ export async function fetchOyaLeads({
     }
   }
 
-  return rows.map((row) => ({
-    ...row,
-    organization: orgMap.get(row.organization_id) || null,
-  }));
+  return {
+    items: rows.map((row) => ({
+      ...row,
+      organization: orgMap.get(row.organization_id) || null,
+    })),
+    totalCount: count ?? 0,
+  };
 }
 
 export async function updateOyaLead(externalId, patch) {

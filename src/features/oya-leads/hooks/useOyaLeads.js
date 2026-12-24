@@ -1,17 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchOyaLeads, updateOyaLead } from "../data/oyaLeadsDataSource";
 
-export function useOyaLeads(
-  filters = {
-    resultFilter: "all",
-    claimFilter: "all",
-    conversionFilter: "all",
-  },
-) {
+export function useOyaLeads(filters) {
   return useQuery({
     queryKey: ["oya-leads", filters],
     queryFn: () => fetchOyaLeads(filters),
-    staleTime: 1000 * 60 * 2,
+    staleTime: Infinity,
+    gcTime: 1000 * 60 * 30,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 }
 

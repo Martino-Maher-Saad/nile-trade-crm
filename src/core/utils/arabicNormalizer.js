@@ -6,6 +6,6 @@ export const normalizeArabic = (text = "") =>
     .trim()
     .replace(/[\u064B-\u065F\u0670]/g, "")
     .replace(/[أإآٱ]/g, "ا")
-    .replace(/ة/g, "ي")
-    .replace(/ى/g, "ه")
+    .replace(/ة/g, "ه")
+    .replace(/ى/g, "ي")
     .replace(/\s+/g, " ");

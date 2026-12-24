@@ -14,11 +14,14 @@ const REQUEST_TYPE_TONE = {
 };
 
 const getStageTone = (row) => {
-  if (!row.isTerminal) return "info";
-  if (row.stageCode?.includes("cancel") || row.stageCode?.includes("reject")) {
+  const code = row.stageCode || "";
+  if (code === "lost" || code.includes("cancel") || code.includes("reject")) {
     return "error";
   }
-  return "success";
+  if (code === "won" || row.isTerminal) return "success";
+  if (code === "postponed") return "warning";
+  if (code === "no_answer") return "neutral";
+  return "info";
 };
 
 const formatDateTime = (value) => {
@@ -47,18 +50,6 @@ export const getRequestsColumns = ({ onOpenDetails, onOpenReminder } = {}) => [
       >
         {value}
       </Typography>
-    ),
-  },
-  {
-    field: "requestTypeName",
-    headerName: "نوع الطلب",
-    width: 115,
-    sortable: false,
-    renderCell: ({ row, value }) => (
-      <StatusChip
-        label={value || "—"}
-        tone={REQUEST_TYPE_TONE[row.requestTypeCode] || "neutral"}
-      />
     ),
   },
   {

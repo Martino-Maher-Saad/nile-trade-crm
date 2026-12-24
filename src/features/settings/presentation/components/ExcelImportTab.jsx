@@ -106,12 +106,21 @@ const ExcelImportTab = memo(function ExcelImportTab() {
   const employees = lookups?.employees ?? [];
   const departments = lookups?.departments ?? [];
 
+  const defaultRequestTypeId = useMemo(() => {
+    const types = lookups?.requestTypes ?? [];
+    const sales = types.find((t) => t.code === "sales") || types[0];
+    return sales ? String(sales.id) : "1";
+  }, [lookups?.requestTypes]);
+
+  const effectiveRequestTypeId = defaults.requestTypeId || defaultRequestTypeId;
+
   const stagesForType = useMemo(() => {
-    if (!defaults.requestTypeId) return [];
-    return (lookups?.requestStages ?? []).filter(
-      (s) => s.request_type_id === Number(defaults.requestTypeId),
+    const stages = lookups?.requestStages ?? [];
+    const filtered = stages.filter(
+      (s) => String(s.request_type_id) === String(effectiveRequestTypeId),
     );
-  }, [lookups?.requestStages, defaults.requestTypeId]);
+    return filtered.length > 0 ? filtered : stages;
+  }, [lookups?.requestStages, effectiveRequestTypeId]);
 
   const isEgypt = useMemo(() => {
     if (!defaults.countryId) return false;
@@ -272,8 +281,8 @@ const ExcelImportTab = memo(function ExcelImportTab() {
     setError("");
     setResult(null);
 
-    if (!defaults.requestTypeId || !defaults.stageId) {
-      return setError("يرجى اختيار نوع الطلب والمرحلة الافتراضية أولاً");
+    if (!defaults.stageId) {
+      return setError("يرجى اختيار المرحلة الافتراضية أولاً");
     }
     if (!defaults.assigneeId) {
       return setError("يرجى اختيار الموظف الافتراضي أولاً");
@@ -331,7 +340,7 @@ const ExcelImportTab = memo(function ExcelImportTab() {
         const batch = validRows.slice(i, i + BATCH_SIZE);
         const res = await importExcelRequestsRpc({
           rows: batch,
-          requestTypeId: Number(defaults.requestTypeId),
+          requestTypeId: Number(effectiveRequestTypeId),
           stageId: Number(defaults.stageId),
           countryId: defaults.countryId ? Number(defaults.countryId) : null,
           governorateId:
@@ -529,29 +538,7 @@ const ExcelImportTab = memo(function ExcelImportTab() {
                 select
                 fullWidth
                 size="small"
-                label="نوع الطلب الافتراضي *"
-                value={defaults.requestTypeId}
-                onChange={(e) =>
-                  setDefaults((p) => ({
-                    ...p,
-                    requestTypeId: e.target.value,
-                    stageId: "",
-                  }))
-                }
-              >
-                {(lookups?.requestTypes ?? []).map((t) => (
-                  <MenuItem key={t.id} value={String(t.id)}>
-                    {t.name_ar}
-                  </MenuItem>
-                ))}
-              </TextField>
-
-              <TextField
-                select
-                fullWidth
-                size="small"
                 label="المرحلة الافتراضية *"
-                disabled={!defaults.requestTypeId}
                 value={defaults.stageId}
                 onChange={(e) =>
                   setDefaults((p) => ({ ...p, stageId: e.target.value }))

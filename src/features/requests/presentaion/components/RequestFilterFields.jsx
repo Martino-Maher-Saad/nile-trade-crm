@@ -40,13 +40,10 @@ const RequestFilterFields = memo(function RequestFilterFields({
     ? scope.allowedEmployees
     : lookups?.employees ?? [];
 
-  const filteredStages = useMemo(() => {
-    const stages = lookups?.requestStages ?? [];
-    if (!filters.requestTypeId) return stages;
-    return stages.filter(
-      (s) => s.request_type_id === Number(filters.requestTypeId),
-    );
-  }, [lookups?.requestStages, filters.requestTypeId]);
+  const filteredStages = useMemo(
+    () => lookups?.requestStages ?? [],
+    [lookups?.requestStages],
+  );
 
   const filteredCenters = useMemo(() => {
     if (!filters.governorateId) return [];
@@ -79,22 +76,6 @@ const RequestFilterFields = memo(function RequestFilterFields({
           }}
         />
       </Box>
-
-      <TextField
-        select
-        fullWidth
-        size="small"
-        label="نوع الطلب"
-        value={filters.requestTypeId}
-        onChange={(e) => onFilterChange("requestTypeId", e.target.value)}
-      >
-        <MenuItem value="">الكل</MenuItem>
-        {(lookups?.requestTypes ?? []).map((t) => (
-          <MenuItem key={t.id} value={t.id}>
-            {t.name_ar}
-          </MenuItem>
-        ))}
-      </TextField>
 
       <TextField
         select

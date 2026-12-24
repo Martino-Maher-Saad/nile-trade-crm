@@ -111,12 +111,21 @@ const AddRequestDialog = memo(function AddRequestDialog({
     return selected?.name_ar === "مصر";
   }, [lookups?.countries, effectiveCountryId]);
 
+  const defaultRequestTypeId = useMemo(() => {
+    const types = lookups?.requestTypes ?? [];
+    const sales = types.find((t) => t.code === "sales") || types[0];
+    return sales ? String(sales.id) : "1";
+  }, [lookups?.requestTypes]);
+
+  const effectiveRequestTypeId = form.requestTypeId || defaultRequestTypeId;
+
   const stagesForType = useMemo(() => {
-    if (!form.requestTypeId) return [];
-    return (lookups?.requestStages ?? []).filter(
-      (s) => s.request_type_id === Number(form.requestTypeId),
+    const stages = lookups?.requestStages ?? [];
+    const filtered = stages.filter(
+      (s) => String(s.request_type_id) === String(effectiveRequestTypeId),
     );
-  }, [lookups?.requestStages, form.requestTypeId]);
+    return filtered.length > 0 ? filtered : stages;
+  }, [lookups?.requestStages, effectiveRequestTypeId]);
 
   const centersForGov = useMemo(() => {
     if (!form.governorateId) return [];
@@ -197,7 +206,7 @@ const AddRequestDialog = memo(function AddRequestDialog({
         leadName: leadStatus === "new" ? form.leadName.trim() : null,
         roleInOrg: leadStatus === "new" ? form.roleInOrg.trim() : null,
         extraPhones: leadStatus === "new" ? form.extraPhones : [],
-        requestTypeId: Number(form.requestTypeId),
+        requestTypeId: Number(effectiveRequestTypeId),
         stageId: Number(form.stageId),
         countryId: Number(effectiveCountryId),
         governorateId:
@@ -232,8 +241,8 @@ const AddRequestDialog = memo(function AddRequestDialog({
     if (leadStatus === "new" && !form.leadName.trim()) {
       return setError("اسم العميل مطلوب للعميل الجديد");
     }
-    if (!form.requestTypeId || !form.stageId) {
-      return setError("نوع الطلب والمرحلة مطلوبان");
+    if (!form.stageId) {
+      return setError("يرجى اختيار المرحلة");
     }
     if (!effectiveCountryId) {
       return setError("يرجى اختيار الدولة");
@@ -390,24 +399,8 @@ const AddRequestDialog = memo(function AddRequestDialog({
                   select
                   fullWidth
                   size="small"
-                  label="نوع الطلب *"
-                  value={form.requestTypeId}
-                  onChange={(e) => handleChange("requestTypeId", e.target.value)}
-                >
-                  {(lookups?.requestTypes ?? []).map((t) => (
-                    <MenuItem key={t.id} value={t.id}>
-                      {t.name_ar}
-                    </MenuItem>
-                  ))}
-                </TextField>
-
-                <TextField
-                  select
-                  fullWidth
-                  size="small"
                   label="المرحلة *"
                   value={form.stageId}
-                  disabled={!form.requestTypeId}
                   onChange={(e) => handleChange("stageId", e.target.value)}
                 >
                   {stagesForType.map((s) => (

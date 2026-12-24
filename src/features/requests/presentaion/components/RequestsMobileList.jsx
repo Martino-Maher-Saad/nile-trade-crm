@@ -28,11 +28,14 @@ const REQUEST_TYPE_TONE = {
 };
 
 const getStageTone = (row) => {
-  if (!row.isTerminal) return "info";
-  if (row.stageCode?.includes("cancel") || row.stageCode?.includes("reject")) {
+  const code = row.stageCode || "";
+  if (code === "lost" || code.includes("cancel") || code.includes("reject")) {
     return "error";
   }
-  return "success";
+  if (code === "won" || row.isTerminal) return "success";
+  if (code === "postponed") return "warning";
+  if (code === "no_answer") return "neutral";
+  return "info";
 };
 
 const RequestsMobileList = memo(function RequestsMobileList({
@@ -145,10 +148,6 @@ const RequestsMobileList = memo(function RequestsMobileList({
                     </Stack>
 
                     <Stack direction="row" spacing={0.5} sx={{ flexWrap: "wrap" }}>
-                      <StatusChip
-                        label={row.requestTypeName}
-                        tone={REQUEST_TYPE_TONE[row.requestTypeCode] || "neutral"}
-                      />
                       <StatusChip
                         label={row.stageName}
                         tone={getStageTone(row)}

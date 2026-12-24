@@ -253,8 +253,7 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
               <Typography variant="h5" fontWeight={700} color="primary.main">
                 {request.code}
               </Typography>
-              <StatusChip label={request.requestTypeName} tone="info" />
-              <StatusChip label={request.stageName} tone="success" dot />
+              <StatusChip label={request.stageName} tone="info" dot />
             </Stack>
             <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
               <ContactActionButtons
@@ -423,30 +422,8 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
                   select
                   fullWidth
                   size="small"
-                  label="نوع الطلب *"
-                  disabled={!canEdit}
-                  value={form.requestTypeId}
-                  onChange={(e) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      requestTypeId: e.target.value,
-                      stageId: "",
-                    }))
-                  }
-                >
-                  {(lookups?.requestTypes ?? []).map((t) => (
-                    <MenuItem key={t.id} value={String(t.id)}>
-                      {t.name_ar}
-                    </MenuItem>
-                  ))}
-                </TextField>
-
-                <TextField
-                  select
-                  fullWidth
-                  size="small"
                   label="المرحلة *"
-                  disabled={!canEdit || !form.requestTypeId}
+                  disabled={!canEdit}
                   value={form.stageId}
                   onChange={(e) =>
                     setForm((prev) => ({ ...prev, stageId: e.target.value }))

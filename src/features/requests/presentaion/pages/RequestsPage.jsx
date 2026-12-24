@@ -34,6 +34,7 @@ const INITIAL_FILTERS = {
   centerId: "",
   organization: null,
   departmentId: "",
+  sourceId: "",
   primaryRequest: "",
   assignedTo: "",
 };
@@ -101,6 +102,7 @@ export default function RequestsPage() {
           ? Number(filterState.departmentId)
           : null,
       onlyWithoutDepartment: filterState.departmentId === "__none__",
+      sourceId: filterState.sourceId ? Number(filterState.sourceId) : null,
       primaryRequest: filterState.primaryRequest || null,
       assignedTo: filterState.assignedTo || null,
       viewScope,

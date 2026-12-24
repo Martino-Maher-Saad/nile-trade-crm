@@ -207,6 +207,17 @@ export const getRequestsColumns = ({ onOpenDetails, onOpenReminder } = {}) => [
     ),
   },
   {
+    field: "sourceName",
+    headerName: "المصدر",
+    width: 115,
+    sortable: false,
+    renderCell: ({ value }) => (
+      <Typography variant="body2" color="text.secondary" noWrap>
+        {value || "—"}
+      </Typography>
+    ),
+  },
+  {
     field: "primaryRequest",
     headerName: "الطلب الرئيسي / الفرعي",
     minWidth: 210,

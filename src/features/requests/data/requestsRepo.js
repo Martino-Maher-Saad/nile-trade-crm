@@ -11,6 +11,7 @@ import {
   transferRequestsRpc,
   transferRequestsToDepartmentRpc,
   updateRequestRpc,
+  updateRequestSource,
 } from "./requestsDataSource";
 import { normalizeArabic } from "../../../core/utils/arabicNormalizer";
 import { sanitizeDigitsOnly } from "../../../core/utils/phoneUtils";
@@ -94,8 +95,14 @@ export const findOrganizations = async ({
   return searchOrganizations({ normalizedQuery, governorateId, centerId });
 };
 
-export const createRequest = (form) =>
-  createRequestRpc({
+const extractCreatedRequestId = (result) => {
+  if (typeof result === "number") return result;
+  if (!result || typeof result !== "object") return null;
+  return result.id ?? result.request_id ?? result.data?.id ?? null;
+};
+
+export const createRequest = async (form) => {
+  const result = await createRequestRpc({
     p_request_type_id: form.requestTypeId,
     p_stage_id: form.stageId,
     p_lead_phone: sanitizeDigitsOnly(form.leadPhone),
@@ -116,8 +123,16 @@ export const createRequest = (form) =>
     p_department_id: form.departmentId || null,
   });
 
-export const updateRequest = (form) =>
-  updateRequestRpc({
+  const createdId = extractCreatedRequestId(result);
+  if (createdId && form.sourceId) {
+    await updateRequestSource(createdId, Number(form.sourceId));
+  }
+
+  return result;
+};
+
+export const updateRequest = async (form) => {
+  const result = await updateRequestRpc({
     p_request_id: form.requestId,
     p_stage_id: form.stageId ?? null,
     p_country_id: form.countryId ?? null,
@@ -142,6 +157,13 @@ export const updateRequest = (form) =>
     p_request_type_id: form.requestTypeId ?? null,
     p_lead_phone: form.leadPhone ? sanitizeDigitsOnly(form.leadPhone) : null,
   });
+
+  if (form.sourceId) {
+    await updateRequestSource(form.requestId, Number(form.sourceId));
+  }
+
+  return result;
+};
 
 export const transferRequests = (ids, targetUserId) =>
   transferRequestsRpc(ids, targetUserId);

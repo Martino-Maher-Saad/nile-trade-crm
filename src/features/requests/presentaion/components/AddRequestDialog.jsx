@@ -45,6 +45,7 @@ const INITIAL_FORM = {
   secondaryRequest: "",
   assignedTo: "",
   departmentId: "",
+  sourceId: "",
 };
 
 const AddRequestDialog = memo(function AddRequestDialog({
@@ -118,6 +119,15 @@ const AddRequestDialog = memo(function AddRequestDialog({
   }, [lookups?.requestTypes]);
 
   const effectiveRequestTypeId = form.requestTypeId || defaultRequestTypeId;
+
+  const defaultSourceId = useMemo(() => {
+    const sources = lookups?.requestSources ?? [];
+    const exhibitions =
+      sources.find((s) => s.code === "exhibitions") || sources[0];
+    return exhibitions ? String(exhibitions.id) : "";
+  }, [lookups?.requestSources]);
+
+  const effectiveSourceId = form.sourceId || defaultSourceId;
 
   const stagesForType = useMemo(() => {
     const stages = lookups?.requestStages ?? [];
@@ -221,6 +231,7 @@ const AddRequestDialog = memo(function AddRequestDialog({
         departmentId: effectiveDepartmentId
           ? Number(effectiveDepartmentId)
           : null,
+        sourceId: effectiveSourceId ? Number(effectiveSourceId) : null,
       });
       handleClose();
     } catch (err) {
@@ -502,6 +513,21 @@ const AddRequestDialog = memo(function AddRequestDialog({
                   {deptOptions.map((d) => (
                     <MenuItem key={d.id} value={String(d.id)}>
                       {d.name_ar}
+                    </MenuItem>
+                  ))}
+                </TextField>
+
+                <TextField
+                  select
+                  fullWidth
+                  size="small"
+                  label="المصدر *"
+                  value={effectiveSourceId}
+                  onChange={(e) => handleChange("sourceId", e.target.value)}
+                >
+                  {(lookups?.requestSources ?? []).map((s) => (
+                    <MenuItem key={s.id} value={String(s.id)}>
+                      {s.name_ar}
                     </MenuItem>
                   ))}
                 </TextField>

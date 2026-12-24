@@ -22,6 +22,8 @@ import {
   Typography,
 } from "@mui/material";
 import RefreshIcon from "@mui/icons-material/Refresh";
+import CheckCircleOutlinedIcon from "@mui/icons-material/CheckCircleOutlined";
+import PendingOutlinedIcon from "@mui/icons-material/PendingOutlined";
 import { useAuth } from "../../../auth/context/AuthContext";
 import { useLookups } from "../../../../shared/lookups/useLookups";
 import { useIsMobile } from "../../../../shared/hooks/useIsMobile";
@@ -33,6 +35,29 @@ import {
 import { useOyaLeads, useUpdateOyaLead } from "../../hooks/useOyaLeads";
 import OyaLeadDrawer from "../components/OyaLeadDrawer";
 
+function ConversionChip({ requestId }) {
+  if (requestId) {
+    return (
+      <Chip
+        size="small"
+        color="success"
+        variant="outlined"
+        icon={<CheckCircleOutlinedIcon />}
+        label={`محوّل (#${requestId})`}
+      />
+    );
+  }
+  return (
+    <Chip
+      size="small"
+      color="warning"
+      variant="outlined"
+      icon={<PendingOutlinedIcon />}
+      label="لم يُحوَّل بعد"
+    />
+  );
+}
+
 export default function OyaLeadsPage() {
   const { user } = useAuth();
   const { data: lookups } = useLookups();
@@ -40,6 +65,7 @@ export default function OyaLeadsPage() {
 
   const [resultFilter, setResultFilter] = useState("all");
   const [claimFilter, setClaimFilter] = useState("all");
+  const [conversionFilter, setConversionFilter] = useState("all");
   const [selectedId, setSelectedId] = useState(null);
 
   const {
@@ -48,7 +74,7 @@ export default function OyaLeadsPage() {
     isFetching,
     error,
     refetch,
-  } = useOyaLeads({ resultFilter, claimFilter });
+  } = useOyaLeads({ resultFilter, claimFilter, conversionFilter });
 
   const updateMutation = useUpdateOyaLead();
 
@@ -92,7 +118,7 @@ export default function OyaLeadsPage() {
             عملاء OYA ({leads.length})
           </Typography>
           <Typography variant="caption" color="text.secondary">
-            العملاء الجدد القادمون من بحث OYA — اضغط على أي عميل للتفاصيل أو التحويل لطلب
+            تابع حالة الاستلام والتحويل لطلب — اضغط على أي عميل لفتح التفاصيل
           </Typography>
         </Box>
 
@@ -101,6 +127,19 @@ export default function OyaLeadsPage() {
           spacing={1}
           sx={{ alignItems: "center", flexWrap: "wrap", gap: 1 }}
         >
+          <TextField
+            select
+            size="small"
+            label="التحويل لطلب"
+            value={conversionFilter}
+            onChange={(e) => setConversionFilter(e.target.value)}
+            sx={{ minWidth: 155 }}
+          >
+            <MenuItem value="all">الكل</MenuItem>
+            <MenuItem value="not_converted">لم يُحوَّل لطلب</MenuItem>
+            <MenuItem value="converted">تم تحويله لطلب</MenuItem>
+          </TextField>
+
           <TextField
             select
             size="small"
@@ -120,7 +159,7 @@ export default function OyaLeadsPage() {
             label="النتيجة"
             value={resultFilter}
             onChange={(e) => setResultFilter(e.target.value)}
-            sx={{ minWidth: 150 }}
+            sx={{ minWidth: 145 }}
           >
             <MenuItem value="all">الكل</MenuItem>
             <MenuItem value="unset">غير محدد</MenuItem>
@@ -193,7 +232,11 @@ export default function OyaLeadsPage() {
                   <Stack spacing={1}>
                     <Stack
                       direction="row"
-                      sx={{ alignItems: "center", justifyContent: "space-between", gap: 1 }}
+                      sx={{
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: 1,
+                      }}
                     >
                       <Typography variant="subtitle2" fontWeight={700} noWrap>
                         {lead.organization?.name || "—"}
@@ -205,9 +248,18 @@ export default function OyaLeadsPage() {
                       />
                     </Stack>
 
-                    <Stack direction="row" spacing={0.5} sx={{ flexWrap: "wrap", gap: 0.5 }}>
-                      <Chip size="small" label={lead.external_id} variant="outlined" />
+                    <Stack
+                      direction="row"
+                      spacing={0.5}
+                      sx={{ flexWrap: "wrap", gap: 0.5 }}
+                    >
+                      <Chip
+                        size="small"
+                        label={lead.external_id}
+                        variant="outlined"
+                      />
                       <Chip size="small" color={res.color} label={res.label} />
+                      <ConversionChip requestId={lead.converted_request_id} />
                     </Stack>
 
                     {lead.products?.length > 0 && (
@@ -218,9 +270,16 @@ export default function OyaLeadsPage() {
 
                     <Stack
                       direction="row"
-                      sx={{ alignItems: "center", justifyContent: "space-between" }}
+                      sx={{
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                      }}
                     >
-                      <Typography variant="caption" color="text.secondary" dir="ltr">
+                      <Typography
+                        variant="caption"
+                        color="text.secondary"
+                        dir="ltr"
+                      >
                         {lead.phone}
                       </Typography>
                       {lead.claimed_by ? (
@@ -258,6 +317,7 @@ export default function OyaLeadsPage() {
                 <TableCell>الشركة</TableCell>
                 <TableCell>التقييم</TableCell>
                 <TableCell>المنتجات</TableCell>
+                <TableCell>التحويل لطلب</TableCell>
                 <TableCell>النتيجة</TableCell>
                 <TableCell>المستلم</TableCell>
                 <TableCell align="center">إجراء</TableCell>
@@ -286,7 +346,11 @@ export default function OyaLeadsPage() {
                       <Typography variant="body2" fontWeight={600}>
                         {lead.organization?.name || "—"}
                       </Typography>
-                      <Typography variant="caption" color="text.secondary" dir="ltr">
+                      <Typography
+                        variant="caption"
+                        color="text.secondary"
+                        dir="ltr"
+                      >
                         {lead.phone}
                       </Typography>
                     </TableCell>
@@ -298,8 +362,12 @@ export default function OyaLeadsPage() {
                       />
                     </TableCell>
                     <TableCell>
-                      <Stack direction="row" spacing={0.5} sx={{ flexWrap: "wrap", gap: 0.5 }}>
-                        {(lead.products || []).slice(0, 3).map((code) => (
+                      <Stack
+                        direction="row"
+                        spacing={0.5}
+                        sx={{ flexWrap: "wrap", gap: 0.5 }}
+                      >
+                        {(lead.products || []).slice(0, 2).map((code) => (
                           <Chip
                             key={code}
                             size="small"
@@ -307,13 +375,16 @@ export default function OyaLeadsPage() {
                             label={getOyaProductLabel(code)}
                           />
                         ))}
-                        {(lead.products?.length || 0) > 3 && (
+                        {(lead.products?.length || 0) > 2 && (
                           <Chip
                             size="small"
-                            label={`+${lead.products.length - 3}`}
+                            label={`+${lead.products.length - 2}`}
                           />
                         )}
                       </Stack>
+                    </TableCell>
+                    <TableCell>
+                      <ConversionChip requestId={lead.converted_request_id} />
                     </TableCell>
                     <TableCell>
                       <Chip size="small" color={res.color} label={res.label} />

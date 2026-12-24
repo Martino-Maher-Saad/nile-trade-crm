@@ -6,6 +6,7 @@ const OYA_LEAD_COLUMNS = [
   "phone",
   "claimed_by",
   "claimed_at",
+  "converted_request_id",
   "score",
   "fit_reason",
   "opening_line",
@@ -21,7 +22,11 @@ const OYA_LEAD_COLUMNS = [
   "updated_at",
 ].join(", ");
 
-export async function fetchOyaLeads({ resultFilter = "all", claimFilter = "all" } = {}) {
+export async function fetchOyaLeads({
+  resultFilter = "all",
+  claimFilter = "all",
+  conversionFilter = "all",
+} = {}) {
   let query = supabase
     .from("oya_leads")
     .select(OYA_LEAD_COLUMNS)
@@ -38,6 +43,12 @@ export async function fetchOyaLeads({ resultFilter = "all", claimFilter = "all" 
     query = query.is("claimed_by", null);
   } else if (claimFilter === "claimed") {
     query = query.not("claimed_by", "is", null);
+  }
+
+  if (conversionFilter === "not_converted") {
+    query = query.is("converted_request_id", null);
+  } else if (conversionFilter === "converted") {
+    query = query.not("converted_request_id", "is", null);
   }
 
   const { data: rows, error } = await query;

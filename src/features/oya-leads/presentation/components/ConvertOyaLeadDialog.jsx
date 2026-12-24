@@ -15,28 +15,33 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import ResponsiveDialog from "../../../../shared/components/ResponsiveDialog";
 import { useLookups } from "../../../../shared/lookups/useLookups";
 import { useAuth } from "../../../auth/context/AuthContext";
-import { createRequest } from "../../../requests/data/requestsRepo";
+import { createRequest, updateRequest } from "../../../requests/data/requestsRepo";
 import {
   getOyaMachineLabel,
   getOyaProductLabel,
 } from "../../constants/oyaOptions";
 
-function buildSummaryText(lead) {
-  const parts = [];
-  if (lead?.machines_wanted?.length) {
-    parts.push(
-      `مطلوب: ${lead.machines_wanted.map(getOyaMachineLabel).join("، ")}`,
-    );
+function buildPrimaryRequestText(lead) {
+  const lines = [];
+  const wanted = (lead?.machines_wanted || []).filter((c) => c !== "none");
+  if (wanted.length) {
+    lines.push(`الماكينات المطلوبة: ${wanted.map(getOyaMachineLabel).join("، ")}`);
   }
   if (lead?.products?.length) {
-    parts.push(`منتجات: ${lead.products.map(getOyaProductLabel).join("، ")}`);
+    lines.push(`المنتجات: ${lead.products.map(getOyaProductLabel).join("، ")}`);
   }
   if (lead?.machines_now?.length) {
-    parts.push(
-      `ماكينات حالية: ${lead.machines_now.map(getOyaMachineLabel).join("، ")}`,
+    lines.push(
+      `الماكينات الحالية: ${lead.machines_now.map(getOyaMachineLabel).join("، ")}`,
     );
   }
-  return parts.join(" — ");
+  return lines.join("\n");
+}
+
+function extractRequestId(result) {
+  if (typeof result === "number") return result;
+  if (!result || typeof result !== "object") return null;
+  return result.id ?? result.request_id ?? result.data?.id ?? null;
 }
 
 export default function ConvertOyaLeadDialog({ open, lead, onClose, onConverted }) {
@@ -50,6 +55,7 @@ export default function ConvertOyaLeadDialog({ open, lead, onClose, onConverted 
   const [stageId, setStageId] = useState("");
   const [primaryRequest, setPrimaryRequest] = useState("");
   const [secondaryRequest, setSecondaryRequest] = useState("");
+  const [botNote, setBotNote] = useState("");
   const [error, setError] = useState("");
 
   const egyptId = useMemo(() => {
@@ -73,6 +79,12 @@ export default function ConvertOyaLeadDialog({ open, lead, onClose, onConverted 
     return sales ? Number(sales.id) : 1;
   }, [lookups?.requestTypes]);
 
+  const oyaSourceId = useMemo(() => {
+    const sources = lookups?.requestSources ?? [];
+    const oya = sources.find((s) => s.code === "oya");
+    return oya ? Number(oya.id) : null;
+  }, [lookups?.requestSources]);
+
   const employees = lookups?.employees ?? [];
   const departments = lookups?.departments ?? [];
   const stages = lookups?.requestStages ?? [];
@@ -93,14 +105,15 @@ export default function ConvertOyaLeadDialog({ open, lead, onClose, onConverted 
     setDepartmentId("");
     setAssignedTo(lead.claimed_by || user?.id || "");
     setStageId(defaultStageId);
-    setPrimaryRequest(buildSummaryText(lead) || "طلب عميل OYA");
+    setPrimaryRequest(buildPrimaryRequestText(lead) || "طلب عميل OYA");
     setSecondaryRequest(lead.fit_reason || "");
+    setBotNote(lead.whatsapp_text?.trim() || "");
     setError("");
   }, [open, lead, user?.id, defaultStageId]);
 
   const convertMutation = useMutation({
-    mutationFn: () =>
-      createRequest({
+    mutationFn: async () => {
+      const created = await createRequest({
         requestTypeId: defaultRequestTypeId,
         stageId: Number(stageId),
         leadPhone: lead.phone,
@@ -112,12 +125,24 @@ export default function ConvertOyaLeadDialog({ open, lead, onClose, onConverted 
         extraPhones: [],
         organizationId: lead.organization_id || null,
         address: lead.organization?.address || null,
-        locationUrl: lead.website || null,
+        locationUrl: null,
         primaryRequest: primaryRequest.trim(),
         secondaryRequest: secondaryRequest.trim() || null,
         assignedTo: assignedTo || user?.id,
         departmentId: departmentId ? Number(departmentId) : null,
-      }),
+        sourceId: oyaSourceId,
+      });
+
+      const createdId = extractRequestId(created);
+      if (createdId && botNote.trim()) {
+        await updateRequest({
+          requestId: createdId,
+          note: `رسالة الواتساب / الروابط (OYA):\n${botNote.trim()}`,
+        });
+      }
+
+      return created;
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["requests", "list"] });
       queryClient.invalidateQueries({ queryKey: ["oya-leads"] });
@@ -151,10 +176,10 @@ export default function ConvertOyaLeadDialog({ open, lead, onClose, onConverted 
             {error && <Alert severity="error">{error}</Alert>}
 
             <Alert severity="info">
-              سيتم ربط الطلب مباشرة بالمؤسسة{" "}
+              سيتم ربط الطلب بالمؤسسة{" "}
               <strong>{lead.organization?.name || "—"}</strong> والرقم{" "}
               <strong dir="ltr">{lead.phone}</strong> — وسيتحدث تلقائياً{" "}
-              <code>claimed_by</code> في OYA إلى الموظف الذي تختاره.
+              <code>converted_request_id</code> و<code>claimed_by</code> في OYA.
             </Alert>
 
             <TextField
@@ -225,9 +250,9 @@ export default function ConvertOyaLeadDialog({ open, lead, onClose, onConverted 
               fullWidth
               size="small"
               multiline
-              minRows={2}
-              maxRows={4}
-              label="الطلب الرئيسي *"
+              minRows={3}
+              maxRows={5}
+              label="الطلب الرئيسي (الماكينات والمنتجات) *"
               value={primaryRequest}
               onChange={(e) => setPrimaryRequest(e.target.value)}
             />
@@ -237,10 +262,21 @@ export default function ConvertOyaLeadDialog({ open, lead, onClose, onConverted 
               size="small"
               multiline
               minRows={2}
-              maxRows={3}
-              label="ملخص إضافي (اختياري)"
+              maxRows={4}
+              label="الطلب الفرعي (سبب ملاءمة العميل)"
               value={secondaryRequest}
               onChange={(e) => setSecondaryRequest(e.target.value)}
+            />
+
+            <TextField
+              fullWidth
+              size="small"
+              multiline
+              minRows={2}
+              maxRows={5}
+              label="ملاحظة البوت / رسالة الواتساب واللينكات (تُحفظ في الملاحظات)"
+              value={botNote}
+              onChange={(e) => setBotNote(e.target.value)}
             />
 
             <Typography variant="caption" color="text.secondary">

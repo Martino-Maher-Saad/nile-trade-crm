@@ -11,6 +11,7 @@ export const fetchAllLookups = async () => {
     activityRes,
     deptRes,
     empDeptRes,
+    sourceRes,
   ] = await Promise.all([
     supabase.from("countries").select("id, name_ar").order("id"),
     supabase.from("governorates").select("id, name_ar").order("id"),
@@ -37,6 +38,7 @@ export const fetchAllLookups = async () => {
       .select("id, name_ar, manager_id, aliases")
       .order("id"),
     supabase.from("employee_departments").select("user_id, department_id"),
+    supabase.from("request_sources").select("id, code, name_ar").order("id"),
   ]);
 
   if (countryRes.error) throw countryRes.error;
@@ -48,6 +50,7 @@ export const fetchAllLookups = async () => {
   if (activityRes.error) throw activityRes.error;
   if (deptRes.error) throw deptRes.error;
   if (empDeptRes.error) throw empDeptRes.error;
+  if (sourceRes.error) throw sourceRes.error;
 
   const empDeptMap = new Map();
   for (const row of empDeptRes.data ?? []) {
@@ -71,5 +74,6 @@ export const fetchAllLookups = async () => {
     employees,
     reportActivityTypes: activityRes.data,
     departments: deptRes.data,
+    requestSources: sourceRes.data,
   };
 };

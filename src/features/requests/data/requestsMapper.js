@@ -8,6 +8,7 @@ export const buildLookupsMaps = (lookups) => ({
   stages: toMap(lookups?.requestStages),
   employees: toMap(lookups?.employees),
   departments: toMap(lookups?.departments),
+  sources: toMap(lookups?.requestSources),
 });
 
 export const mapRequestRow = (row, maps) => {
@@ -19,6 +20,7 @@ export const mapRequestRow = (row, maps) => {
   const assignee = maps.employees.get(row.assigned_to);
   const creator = maps.employees.get(row.created_by);
   const dept = maps.departments.get(row.department_id);
+  const source = maps.sources.get(row.source_id);
 
   const prefix = type?.prefix || "REQ";
 
@@ -59,6 +61,10 @@ export const mapRequestRow = (row, maps) => {
 
     departmentId: row.department_id,
     departmentName: dept?.name_ar || "—",
+
+    sourceId: row.source_id,
+    sourceCode: source?.code || "",
+    sourceName: source?.name_ar || "—",
 
     primaryRequest: row.primary_request || "",
     secondaryRequest: row.secondary_request || "",

@@ -41,10 +41,18 @@ export const OYA_MACHINES = [
   { code: "compressor", label: "كمبروسور هواء" },
 ];
 
-export const OYA_MACHINES_WANTED = OYA_MACHINES.filter((m) => m.code !== "none");
+// يشمل "none" لإلزام المدير العام باختيار قيمة صريحة في الواجهة،
+// وعند الإرسال لـ OYA يتم حذف "none" وإرسال مصفوفة فاضية [] حتى لا نخالف عقد OYA.
+export const OYA_MACHINES_WANTED = [
+  { code: "none", label: "لا يوجد طلب ماكينة حالياً" },
+  ...OYA_MACHINES.filter((m) => m.code !== "none"),
+];
 
 const PRODUCT_MAP = new Map(OYA_PRODUCTS.map((p) => [p.code, p.label]));
-const MACHINE_MAP = new Map(OYA_MACHINES.map((m) => [m.code, m.label]));
+const MACHINE_MAP = new Map([
+  ...OYA_MACHINES.map((m) => [m.code, m.label]),
+  ["none", "لا يوجد"],
+]);
 const RESULT_MAP = new Map(OYA_RESULTS.map((r) => [r.code, r]));
 
 export const getOyaProductLabel = (code) => PRODUCT_MAP.get(code) || code;

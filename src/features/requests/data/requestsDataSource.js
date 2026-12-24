@@ -14,6 +14,7 @@ export const fetchRequests = async ({
   departmentId = null,
   departmentIds = null,
   onlyWithoutDepartment = false,
+  sourceId = null,
   primaryRequest = null,
   leadPhone = null,
   leadPhones = null,
@@ -34,6 +35,7 @@ export const fetchRequests = async ({
       governorate_id,
       center_id,
       department_id,
+      source_id,
       address,
       location_url,
       assigned_to,
@@ -66,6 +68,7 @@ export const fetchRequests = async ({
   } else if (departmentIds && departmentIds.length > 0) {
     query = query.in("department_id", departmentIds);
   }
+  if (sourceId) query = query.eq("source_id", sourceId);
   if (primaryRequest) query = query.ilike("primary_request", `%${primaryRequest}%`);
   if (leadPhone) query = query.ilike("lead_phone", `%${leadPhone}%`);
   if (leadPhones) query = query.in("lead_phone", leadPhones);
@@ -143,6 +146,15 @@ export const updateRequestRpc = async (params) => {
   const { data, error } = await supabase.rpc("update_request_and_log", params);
   if (error) throw error;
   return data;
+};
+
+export const updateRequestSource = async (requestId, sourceId) => {
+  if (!requestId || !sourceId) return;
+  const { error } = await supabase
+    .from("requests")
+    .update({ source_id: sourceId })
+    .eq("id", requestId);
+  if (error) throw error;
 };
 
 export const transferRequestsRpc = async (requestIds, targetUserId) => {

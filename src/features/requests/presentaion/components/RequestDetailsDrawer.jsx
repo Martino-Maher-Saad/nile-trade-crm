@@ -78,6 +78,7 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
       secondaryRequest: request.secondaryRequest || "",
       assignedTo: request.assignedTo || "",
       departmentId: request.departmentId ? String(request.departmentId) : "",
+      sourceId: request.sourceId ? String(request.sourceId) : "",
       note: "",
     });
   }, [request]);
@@ -160,6 +161,7 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
       effectiveCenter !== (request.centerId ? String(request.centerId) : "") ||
       (form.organization?.id || null) !== (request.organizationId || null) ||
       (form.departmentId || "") !== (request.departmentId ? String(request.departmentId) : "") ||
+      (form.sourceId || "") !== (request.sourceId ? String(request.sourceId) : "") ||
       form.address.trim() !== (request.address || "") ||
       form.locationUrl.trim() !== (request.locationUrl || "") ||
       form.primaryRequest.trim() !== (request.primaryRequest || "") ||
@@ -218,6 +220,7 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
         assignedTo: canTransfer ? form.assignedTo || null : null,
         departmentId: form.departmentId ? Number(form.departmentId) : null,
         clearDepartment: !form.departmentId && Boolean(request.departmentId),
+        sourceId: form.sourceId ? Number(form.sourceId) : null,
         note: form.note.trim() || null,
       });
       onClose();
@@ -451,6 +454,24 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
                   {(lookups?.departments ?? []).map((d) => (
                     <MenuItem key={d.id} value={String(d.id)}>
                       {d.name_ar}
+                    </MenuItem>
+                  ))}
+                </TextField>
+
+                <TextField
+                  select
+                  fullWidth
+                  size="small"
+                  label="المصدر"
+                  disabled={!canEdit}
+                  value={form.sourceId}
+                  onChange={(e) =>
+                    setForm((prev) => ({ ...prev, sourceId: e.target.value }))
+                  }
+                >
+                  {(lookups?.requestSources ?? []).map((s) => (
+                    <MenuItem key={s.id} value={String(s.id)}>
+                      {s.name_ar}
                     </MenuItem>
                   ))}
                 </TextField>

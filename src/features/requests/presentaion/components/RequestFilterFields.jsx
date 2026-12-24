@@ -182,6 +182,22 @@ const RequestFilterFields = memo(function RequestFilterFields({
         ))}
       </TextField>
 
+      <TextField
+        select
+        fullWidth
+        size="small"
+        label="المصدر"
+        value={filters.sourceId}
+        onChange={(e) => onFilterChange("sourceId", e.target.value)}
+      >
+        <MenuItem value="">الكل</MenuItem>
+        {(lookups?.requestSources ?? []).map((s) => (
+          <MenuItem key={s.id} value={s.id}>
+            {s.name_ar}
+          </MenuItem>
+        ))}
+      </TextField>
+
       <Box component="form" onSubmit={onPrimaryRequestSubmit}>
         <TextField
           fullWidth

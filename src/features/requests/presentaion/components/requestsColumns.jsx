@@ -237,6 +237,25 @@ export const getRequestsColumns = ({ onOpenDetails, onOpenReminder } = {}) => [
     ),
   },
   {
+    field: "lastNote",
+    headerName: "آخر ملاحظة",
+    minWidth: 190,
+    flex: 1,
+    sortable: false,
+    renderCell: ({ row }) => {
+      const list = row.notes || [];
+      const latest = list.length > 0 ? list[list.length - 1] : null;
+      const text = latest?.note || latest?.text || "";
+      return (
+        <Tooltip title={text} arrow disableHoverListener={!text}>
+          <Typography variant="body2" color="text.secondary" noWrap>
+            {text || "—"}
+          </Typography>
+        </Tooltip>
+      );
+    },
+  },
+  {
     field: "lastActivityAt",
     headerName: "آخر نشاط",
     width: 155,

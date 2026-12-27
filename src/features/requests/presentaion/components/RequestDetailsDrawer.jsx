@@ -622,6 +622,50 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
                 />
               </Box>
 
+              {reversedNotes.length > 0 && (() => {
+                const latestNote = reversedNotes[0];
+                const latestText = latestNote?.note || latestNote?.text || "";
+                const latestAuthor = latestNote?.by_name || latestNote?.by || "—";
+                return (
+                  <Box
+                    sx={{
+                      p: 1.25,
+                      borderRadius: 2,
+                      bgcolor: "action.hover",
+                      border: 1,
+                      borderColor: "divider",
+                    }}
+                  >
+                    <Stack
+                      direction="row"
+                      sx={{
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: 1,
+                        mb: 0.25,
+                      }}
+                    >
+                      <Typography
+                        variant="caption"
+                        fontWeight={700}
+                        color="primary.main"
+                      >
+                        آخر ملاحظة
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {latestAuthor} • {formatLogDate(latestNote?.at)}
+                      </Typography>
+                    </Stack>
+                    <Typography
+                      variant="body2"
+                      sx={{ whiteSpace: "pre-line" }}
+                    >
+                      {latestText || "—"}
+                    </Typography>
+                  </Box>
+                );
+              })()}
+
               {canEdit && (
                 <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
                   <TextField

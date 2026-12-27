@@ -40,7 +40,7 @@ const ResetPasswordDialog = memo(function ResetPasswordDialog({
     }
 
     try {
-      await onConfirm({ userId: employee.id, password });
+      await onConfirm({ userId: employee.id, newPassword: password, password });
       onClose();
     } catch (err) {
       setError(err.message || "تعذر تغيير كلمة المرور");

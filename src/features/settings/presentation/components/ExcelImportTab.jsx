@@ -30,6 +30,7 @@ import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLookups } from "../../../../shared/lookups/useLookups";
+import { getEmployeeDepartmentIds } from "../../../../shared/lookups/deptEmployeeUtils";
 import { useEmployeesAdmin } from "../../hooks/useEmployeesAdmin";
 import {
   importExcelRequestsRpc,
@@ -184,13 +185,32 @@ const ExcelImportTab = memo(function ExcelImportTab() {
         return;
       }
 
-      const mappedAssignee = rawAssignee
-        ? assigneeMap[rawAssignee] || defaults.assigneeId || ""
-        : defaults.assigneeId || "";
+      const rowAssigneeId = rawAssignee ? assigneeMap[rawAssignee] || "" : "";
+      const rowDeptId = rawDept ? departmentMap[rawDept] || "" : "";
 
-      const mappedDept = rawDept
-        ? departmentMap[rawDept] || defaults.departmentId || ""
-        : defaults.departmentId || "";
+      let finalAssignee = defaults.assigneeId || "";
+      let finalDept = defaults.departmentId || "";
+
+      if (rowAssigneeId && rowDeptId) {
+        const emp = employees.find((e) => e.id === rowAssigneeId);
+        const empDeptIds = getEmployeeDepartmentIds(emp, departments);
+        finalAssignee = rowAssigneeId;
+        finalDept = empDeptIds.includes(Number(rowDeptId)) ? rowDeptId : "";
+      } else if (rowDeptId && !rowAssigneeId) {
+        const deptObj = departments.find(
+          (d) => String(d.id) === String(rowDeptId),
+        );
+        finalDept = rowDeptId;
+        finalAssignee = deptObj?.manager_id || defaults.assigneeId || "";
+      } else if (rowAssigneeId && !rowDeptId) {
+        const emp = employees.find((e) => e.id === rowAssigneeId);
+        const empDeptIds = getEmployeeDepartmentIds(emp, departments);
+        finalAssignee = rowAssigneeId;
+        finalDept =
+          empDeptIds.length === 1
+            ? String(empDeptIds[0])
+            : defaults.departmentId || "";
+      }
 
       valid.push({
         lead_phone: primaryPhone,
@@ -198,14 +218,14 @@ const ExcelImportTab = memo(function ExcelImportTab() {
         lead_name: leadName || "غير موجود",
         address: address || null,
         primary_request: primaryRequest || null,
-        assigned_to: mappedAssignee || null,
-        department_id: mappedDept ? Number(mappedDept) : null,
+        assigned_to: finalAssignee || null,
+        department_id: finalDept ? Number(finalDept) : null,
         note: note || null,
       });
     });
 
     return { validRows: valid, skippedRows: skipped };
-  }, [rawRows, colMap, assigneeMap, departmentMap, defaults]);
+  }, [rawRows, colMap, assigneeMap, departmentMap, defaults, employees, departments]);
 
   const handleFileChange = async (e) => {
     const file = e.target.files?.[0];
@@ -287,12 +307,28 @@ const ExcelImportTab = memo(function ExcelImportTab() {
     if (!defaults.assigneeId) {
       return setError("يرجى اختيار الموظف الافتراضي أولاً");
     }
-    if (!defaults.departmentId) {
-      return setError("يرجى اختيار القسم الافتراضي أولاً");
-    }
     if (!colMap.phone) {
       return setError("يرجى تحديد عمود رقم التليفون");
     }
+
+    const unmappedAssignees = uniqueAssignees.filter(
+      (rawName) => !assigneeMap[rawName],
+    );
+    if (unmappedAssignees.length > 0) {
+      return setError(
+        `يوجد أسماء موظفين غير مربوطة (${unmappedAssignees.length}): ${unmappedAssignees.slice(0, 5).join("، ")} — يرجى ربطها يدوياً أولاً`,
+      );
+    }
+
+    const unmappedDepartments = uniqueDepartments.filter(
+      (rawName) => !departmentMap[rawName],
+    );
+    if (unmappedDepartments.length > 0) {
+      return setError(
+        `يوجد أسماء أقسام غير مربوطة (${unmappedDepartments.length}): ${unmappedDepartments.slice(0, 5).join("، ")} — يرجى ربطها يدوياً أولاً`,
+      );
+    }
+
     if (validRows.length === 0) {
       return setError("لا توجد صفوف صالحة تحتوي على رقم تليفون للاستيراد");
     }
@@ -614,12 +650,13 @@ const ExcelImportTab = memo(function ExcelImportTab() {
                 select
                 fullWidth
                 size="small"
-                label="القسم الافتراضي *"
+                label="القسم الافتراضي (اختياري)"
                 value={defaults.departmentId}
                 onChange={(e) =>
                   setDefaults((p) => ({ ...p, departmentId: e.target.value }))
                 }
               >
+                <MenuItem value="">بدون قسم (NULL)</MenuItem>
                 <MenuItem value="">— اختر قسماً —</MenuItem>
                 {departments.map((d) => (
                   <MenuItem key={d.id} value={String(d.id)}>

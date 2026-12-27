@@ -13,10 +13,14 @@ import {
 import AddIcon from "@mui/icons-material/Add";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import ClearAllIcon from "@mui/icons-material/ClearAll";
+import CalendarMonthOutlinedIcon from "@mui/icons-material/CalendarMonthOutlined";
+import TodayOutlinedIcon from "@mui/icons-material/TodayOutlined";
 import { useLookups } from "../../../../shared/lookups/useLookups";
 
 const DailyReportsFilterBar = memo(function DailyReportsFilterBar({
   filters,
+  viewMode = "today",
+  onToggleViewMode,
   onFilterChange,
   onReset,
   onOpenAdd,
@@ -40,9 +44,9 @@ const DailyReportsFilterBar = memo(function DailyReportsFilterBar({
       }}
     >
       <Stack
-        direction={{ xs: "column", md: "row" }}
+        direction={{ xs: "column", lg: "row" }}
         spacing={1.5}
-        sx={{ alignItems: "center" }}
+        sx={{ alignItems: { xs: "stretch", lg: "center" } }}
       >
         <Box
           sx={{
@@ -51,7 +55,7 @@ const DailyReportsFilterBar = memo(function DailyReportsFilterBar({
             display: "grid",
             gridTemplateColumns: {
               xs: "1fr",
-              sm: isAdminOrDirector ? "1fr 1fr" : "260px",
+              sm: isAdminOrDirector ? "1fr 1fr" : "240px",
             },
             gap: 1.25,
           }}
@@ -60,7 +64,7 @@ const DailyReportsFilterBar = memo(function DailyReportsFilterBar({
             type="date"
             fullWidth
             size="small"
-            label="تصفية بالتاريخ"
+            label="تاريخ محدد"
             value={filters.reportDate}
             onChange={(e) => onFilterChange("reportDate", e.target.value)}
             slotProps={{ inputLabel: { shrink: true } }}
@@ -91,25 +95,53 @@ const DailyReportsFilterBar = memo(function DailyReportsFilterBar({
           sx={{
             alignItems: "center",
             justifyContent: "flex-end",
+            flexWrap: "wrap",
+            gap: 1,
             flexShrink: 0,
-            borderInlineStart: { md: 1 },
+            borderInlineStart: { lg: 1 },
             borderColor: "divider",
-            ps: { md: 1.5 },
+            ps: { lg: 1.5 },
           }}
         >
-          <Typography variant="caption" color="text.secondary" fontWeight={700} noWrap>
-            التقارير: {totalCount}
+          <Button
+            variant={viewMode === "month" ? "outlined" : "contained"}
+            color={viewMode === "month" ? "primary" : "secondary"}
+            size="small"
+            startIcon={
+              viewMode === "month" ? (
+                <TodayOutlinedIcon />
+              ) : (
+                <CalendarMonthOutlinedIcon />
+              )
+            }
+            onClick={onToggleViewMode}
+            sx={{ height: 38, px: 1.75 }}
+          >
+            {viewMode === "month"
+              ? "تقارير اليوم فقط"
+              : isAdminOrDirector
+                ? "تقارير الشهر الحالي"
+                : "كل تقاريري خلال الشهر الحالي"}
+          </Button>
+
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            fontWeight={700}
+            noWrap
+          >
+            ({totalCount})
           </Typography>
 
           {hasActiveFilters && (
-            <Tooltip title="مسح الفلاتر">
+            <Tooltip title="الرجوع لتقارير اليوم">
               <IconButton size="small" onClick={onReset}>
                 <ClearAllIcon fontSize="small" />
               </IconButton>
             </Tooltip>
           )}
 
-          <Tooltip title="تحديث البيانات">
+          <Tooltip title="تحديث من السيرفر">
             <span>
               <IconButton
                 size="small"
@@ -127,7 +159,7 @@ const DailyReportsFilterBar = memo(function DailyReportsFilterBar({
             size="small"
             startIcon={<AddIcon />}
             onClick={onOpenAdd}
-            sx={{ height: 40, px: 2 }}
+            sx={{ height: 38, px: 2 }}
           >
             إضافة تقرير
           </Button>

@@ -16,14 +16,14 @@ export function useDailyReports(filters = {}) {
     userId: isAdminOrDirector ? filters.userId || null : user?.id,
   };
 
-  const hasAnyFilter = Boolean(filters.userId || filters.reportDate);
-
   return useQuery({
     queryKey: ["daily-reports", "list", effectiveFilters],
     queryFn: () => getDailyReports(effectiveFilters, lookups),
     enabled: Boolean(lookups && user),
     placeholderData: keepPreviousData,
-    staleTime: hasAnyFilter ? 0 : Infinity,
-    gcTime: hasAnyFilter ? 0 : 1000 * 60 * 30,
+    staleTime: Infinity,
+    gcTime: 1000 * 60 * 30,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 }

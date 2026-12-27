@@ -2,9 +2,11 @@ import { supabase } from "../../../core/lib/supabaseClient";
 
 export const fetchDailyReports = async ({
   page = 0,
-  pageSize = 12,
+  pageSize = 31,
   userId = null,
   reportDate = null,
+  dateFrom = null,
+  dateTo = null,
 } = {}) => {
   const from = page * pageSize;
   const to = from + pageSize - 1;
@@ -17,7 +19,12 @@ export const fetchDailyReports = async ({
     );
 
   if (userId) query = query.eq("user_id", userId);
-  if (reportDate) query = query.eq("report_date", reportDate);
+  if (reportDate) {
+    query = query.eq("report_date", reportDate);
+  } else {
+    if (dateFrom) query = query.gte("report_date", dateFrom);
+    if (dateTo) query = query.lte("report_date", dateTo);
+  }
 
   const { data, error, count } = await query
     .order("report_date", { ascending: false })

@@ -56,6 +56,30 @@ const getTodayCairo = () =>
     day: "2-digit",
   }).format(new Date());
 
+const roundOne = (n) => Math.round(n * 10) / 10;
+
+function KpiTile({ label, value, color = "text.primary" }) {
+  return (
+    <Box
+      sx={{
+        p: 1.25,
+        borderRadius: 2,
+        border: 1,
+        borderColor: "divider",
+        bgcolor: "background.paper",
+        textAlign: "center",
+      }}
+    >
+      <Typography variant="caption" color="text.secondary" fontWeight={600} display="block">
+        {label}
+      </Typography>
+      <Typography variant="subtitle1" fontWeight={800} color={color}>
+        {value}
+      </Typography>
+    </Box>
+  );
+}
+
 const DailyReportCard = memo(function DailyReportCard({
   report,
   isAdminOrDirector = false,
@@ -67,7 +91,15 @@ const DailyReportCard = memo(function DailyReportCard({
     tone: "neutral",
   };
   const [showActions, setShowActions] = useState(false);
+
   const sys = report.systemSummary;
+  const totalActions = sys?.totalActions || 0;
+  const spanHours = sys?.spanHours || 0;
+  const avgMinutesPerAction =
+    totalActions > 0 && spanHours > 0
+      ? roundOne((spanHours * 60) / totalActions)
+      : 0;
+
   const canEditOwnToday =
     Boolean(currentUserId) &&
     report.userId === currentUserId &&
@@ -88,11 +120,11 @@ const DailyReportCard = memo(function DailyReportCard({
     >
       <CardContent
         sx={{
-          p: 2.25,
+          p: { xs: 2, sm: 2.5 },
           display: "flex",
           flexDirection: "column",
           flex: 1,
-          gap: 1.5,
+          gap: 1.75,
         }}
       >
         {/* رأس الكارت */}
@@ -102,13 +134,14 @@ const DailyReportCard = memo(function DailyReportCard({
         >
           <Box>
             {isAdminOrDirector && (
-              <Typography variant="subtitle1" fontWeight={700} color="primary.main">
+              <Typography variant="h6" fontWeight={800} color="primary.main">
                 {report.employeeName}
               </Typography>
             )}
             <Typography
-              variant={isAdminOrDirector ? "body2" : "subtitle1"}
-              fontWeight={isAdminOrDirector ? 600 : 700}
+              variant={isAdminOrDirector ? "subtitle2" : "h6"}
+              fontWeight={700}
+              color={isAdminOrDirector ? "text.secondary" : "text.primary"}
             >
               {formatArabicDate(report.reportDate)}
             </Typography>
@@ -125,22 +158,58 @@ const DailyReportCard = memo(function DailyReportCard({
                 }
               >
                 <IconButton size="small" onClick={() => onManage?.(report)}>
-                  <EditNoteOutlinedIcon fontSize="small" />
+                  <EditNoteOutlinedIcon />
                 </IconButton>
               </Tooltip>
             )}
           </Stack>
         </Stack>
 
+        {/* شريط مؤشرات الأداء لهذا التقرير (محسوب في المتصفح) */}
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: {
+              xs: "repeat(2, 1fr)",
+              sm: "repeat(4, 1fr)",
+            },
+            gap: 1,
+            p: 1.25,
+            borderRadius: 2.5,
+            bgcolor: "action.hover",
+          }}
+        >
+          <KpiTile
+            label="ساعات السيستم"
+            value={spanHours > 0 ? `${spanHours} س` : "0 س"}
+            color="primary.main"
+          />
+          <KpiTile
+            label="عدد الحركات"
+            value={totalActions}
+            color="info.main"
+          />
+          <KpiTile
+            label="متوسط الحركة"
+            value={avgMinutesPerAction > 0 ? `${avgMinutesPerAction} د` : "—"}
+            color="secondary.main"
+          />
+          <KpiTile
+            label="ساعات يدوية"
+            value={`${report.totalHours} س`}
+            color="success.main"
+          />
+        </Box>
+
         <Divider />
 
-        {/* نشاط السيستم التلقائي (للقراءة فقط) */}
-        {sys && sys.totalActions > 0 && (
+        {/* نشاط السيستم التلقائي (منظم وبخط أوضح) */}
+        {sys && totalActions > 0 && (
           <Box
             sx={{
-              p: 1.25,
+              p: 1.5,
               borderRadius: 2,
-              bgcolor: "action.hover",
+              bgcolor: "background.subtle",
               border: 1,
               borderColor: "divider",
             }}
@@ -150,26 +219,28 @@ const DailyReportCard = memo(function DailyReportCard({
               sx={{
                 alignItems: "center",
                 justifyContent: "space-between",
-                mb: 0.75,
+                flexWrap: "wrap",
+                gap: 0.75,
+                mb: 1,
               }}
             >
-              <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
-                <AutoAwesomeOutlinedIcon sx={{ fontSize: 16, color: "info.main" }} />
-                <Typography variant="caption" fontWeight={700} color="info.main">
-                  نشاط السيستم التلقائي ({sys.totalActions} حركة)
+              <Stack direction="row" spacing={0.75} sx={{ alignItems: "center" }}>
+                <AutoAwesomeOutlinedIcon sx={{ fontSize: 18, color: "info.main" }} />
+                <Typography variant="subtitle2" fontWeight={700} color="info.main">
+                  نشاط السيستم التلقائي
                 </Typography>
               </Stack>
               <Typography
-                variant="caption"
+                variant="body2"
+                fontWeight={600}
                 color="text.secondary"
                 sx={{ fontFamily: "Inter, sans-serif" }}
               >
                 {sys.firstAt} – {sys.lastAt}
-                {sys.spanHours > 0 ? ` (${sys.spanHours} س)` : ""}
               </Typography>
             </Stack>
 
-            <Stack direction="row" sx={{ flexWrap: "wrap", gap: 0.5 }}>
+            <Stack direction="row" sx={{ flexWrap: "wrap", gap: 0.75 }}>
               {sys.counts.request_created > 0 && (
                 <Chip
                   size="small"
@@ -236,18 +307,20 @@ const DailyReportCard = memo(function DailyReportCard({
 
             <Button
               size="small"
-              sx={{ mt: 0.5, px: 0.5, minHeight: 0 }}
+              sx={{ mt: 1, px: 0.5, fontWeight: 600 }}
               endIcon={showActions ? <ExpandLessIcon /> : <ExpandMoreIcon />}
               onClick={() => setShowActions((p) => !p)}
             >
-              {showActions ? "إخفاء التفاصيل" : "عرض تفاصيل الحركات"}
+              {showActions
+                ? "إخفاء سجل الحركات"
+                : `عرض سجل الحركات (${totalActions})`}
             </Button>
 
             <Collapse in={showActions}>
               <Stack
-                spacing={0.5}
+                spacing={0.75}
                 divider={<Divider />}
-                sx={{ mt: 0.75, maxHeight: 160, overflowY: "auto" }}
+                sx={{ mt: 1, maxHeight: 220, overflowY: "auto", pr: 0.5 }}
               >
                 {sys.actions.map((act, idx) => {
                   const time = String(act.at || "").match(/T(\d{2}:\d{2})/)?.[1] || "";
@@ -261,15 +334,15 @@ const DailyReportCard = memo(function DailyReportCard({
                         gap: 1,
                       }}
                     >
-                      <Typography variant="caption" color="text.primary">
+                      <Typography variant="body2" color="text.primary">
                         {ACTION_LABELS[act.action] || act.action}
                         {act.request_id ? ` #${act.request_id}` : ""}
                         {act.lead_phone ? ` (${act.lead_phone})` : ""}
                         {act.count > 1 ? ` (${act.count})` : ""}
                       </Typography>
                       <Typography
-                        variant="caption"
-                        color="text.muted"
+                        variant="body2"
+                        color="text.secondary"
                         sx={{ fontFamily: "Inter, sans-serif", flexShrink: 0 }}
                       >
                         {time}
@@ -284,8 +357,12 @@ const DailyReportCard = memo(function DailyReportCard({
 
         {/* نقاط التقرير اليومي اليدوية */}
         <Stack spacing={1.25} sx={{ flex: 1 }}>
+          <Typography variant="subtitle2" fontWeight={700} color="text.secondary">
+            البنود اليدوية ({report.items.length})
+          </Typography>
+
           {report.items.length === 0 ? (
-            <Typography variant="caption" color="text.muted">
+            <Typography variant="body2" color="text.muted">
               لم تُضف بنود يدوية لهذا اليوم بعد.
             </Typography>
           ) : (
@@ -293,10 +370,10 @@ const DailyReportCard = memo(function DailyReportCard({
               <Box
                 key={idx}
                 sx={{
-                  p: 1.25,
+                  p: 1.5,
                   borderRadius: 2,
                   bgcolor: "background.subtle",
-                  borderInlineStart: 3,
+                  borderInlineStart: 4,
                   borderColor: "primary.main",
                 }}
               >
@@ -305,9 +382,9 @@ const DailyReportCard = memo(function DailyReportCard({
                   sx={{ alignItems: "center", justifyContent: "space-between", mb: 0.5 }}
                 >
                   <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
-                    <AccessTimeOutlinedIcon sx={{ fontSize: 15, color: "text.secondary" }} />
+                    <AccessTimeOutlinedIcon sx={{ fontSize: 16, color: "text.secondary" }} />
                     <Typography
-                      variant="caption"
+                      variant="body2"
                       fontWeight={700}
                       sx={{ fontFamily: "Inter, sans-serif" }}
                     >
@@ -315,18 +392,18 @@ const DailyReportCard = memo(function DailyReportCard({
                     </Typography>
                   </Stack>
 
-                  <Typography variant="caption" fontWeight={700} color="primary.main">
+                  <Typography variant="body2" fontWeight={700} color="primary.main">
                     {item.hours} نقطة
                   </Typography>
                 </Stack>
 
                 {item.activity_name && (
-                  <Typography variant="caption" color="secondary.main" fontWeight={700} display="block">
+                  <Typography variant="body2" color="secondary.main" fontWeight={700} display="block">
                     {item.activity_name}
                   </Typography>
                 )}
 
-                <Typography variant="body2" color="text.primary" sx={{ mt: 0.25 }}>
+                <Typography variant="body1" color="text.primary" sx={{ mt: 0.25 }}>
                   {item.summary}
                 </Typography>
               </Box>
@@ -336,22 +413,22 @@ const DailyReportCard = memo(function DailyReportCard({
 
         <Divider />
 
-        {/* ذيل الكارت: إجمالي الساعات والنقاط */}
+        {/* ذيل الكارت */}
         <Stack
           direction="row"
           sx={{
             alignItems: "center",
             justifyContent: "space-between",
             bgcolor: "primary.light",
-            px: 1.5,
-            py: 1,
+            px: 1.75,
+            py: 1.15,
             borderRadius: 2,
           }}
         >
-          <Typography variant="body2" fontWeight={700} color="primary.dark">
-            إجمالي اليوم
+          <Typography variant="subtitle2" fontWeight={700} color="primary.dark">
+            إجمالي النقاط اليدوية
           </Typography>
-          <Typography variant="subtitle2" fontWeight={800} color="primary.dark">
+          <Typography variant="subtitle1" fontWeight={800} color="primary.dark">
             {report.totalPoints} نقطة ({report.totalHours} ساعة)
           </Typography>
         </Stack>

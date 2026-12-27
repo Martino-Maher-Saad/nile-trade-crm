@@ -19,37 +19,113 @@ import AddDailyReportDialog from "../components/AddDailyReportDialog";
 import ManageDailyReportDialog from "../components/ManageDailyReportDialog";
 
 const ADMIN_ROLES = ["admin", "director"];
-const PAGE_SIZE = 12;
+const PAGE_SIZE = 31;
+
+const getTodayCairo = () =>
+  new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Africa/Cairo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+
+const getCurrentMonthStartCairo = () => {
+  const today = getTodayCairo();
+  return `${today.slice(0, 7)}-01`;
+};
+
+const roundOne = (n) => Math.round(n * 10) / 10;
 
 const INITIAL_FILTERS = {
   reportDate: "",
   userId: "",
 };
 
+function MonthKpiCard({ label, value, sub, color = "primary.main" }) {
+  return (
+    <Paper
+      elevation={0}
+      sx={{
+        p: 1.5,
+        border: 1,
+        borderColor: "divider",
+        borderRadius: 2.5,
+        textAlign: "center",
+      }}
+    >
+      <Typography variant="caption" color="text.secondary" fontWeight={700}>
+        {label}
+      </Typography>
+      <Typography variant="h6" fontWeight={800} color={color}>
+        {value}
+      </Typography>
+      {sub && (
+        <Typography variant="caption" color="text.secondary" display="block">
+          {sub}
+        </Typography>
+      )}
+    </Paper>
+  );
+}
+
 export default function DailyReportsPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const isAdminOrDirector = ADMIN_ROLES.includes(user?.roleCode);
 
+  const [viewMode, setViewMode] = useState("today"); // today | month
   const [filterState, setFilterState] = useState(INITIAL_FILTERS);
   const [page, setPage] = useState(0);
   const [addOpen, setAddOpen] = useState(false);
   const [managingReport, setManagingReport] = useState(null);
 
-  const queryFilters = useMemo(
-    () => ({
+  const todayStr = getTodayCairo();
+  const monthStartStr = getCurrentMonthStartCairo();
+
+  const queryFilters = useMemo(() => {
+    const base = {
       page,
       pageSize: PAGE_SIZE,
-      reportDate: filterState.reportDate || null,
       userId: filterState.userId || null,
-    }),
-    [page, filterState],
-  );
+    };
+
+    if (filterState.reportDate) {
+      return {
+        ...base,
+        reportDate: filterState.reportDate,
+        dateFrom: null,
+        dateTo: null,
+      };
+    }
+
+    if (viewMode === "month") {
+      return {
+        ...base,
+        reportDate: null,
+        dateFrom: monthStartStr,
+        dateTo: todayStr,
+      };
+    }
+
+    return {
+      ...base,
+      reportDate: todayStr,
+      dateFrom: null,
+      dateTo: null,
+    };
+  }, [page, filterState, viewMode, todayStr, monthStartStr]);
 
   const { data, isPending, isFetching } = useDailyReports(queryFilters);
 
   const handleResetAll = useCallback(() => {
     setFilterState(INITIAL_FILTERS);
+    setViewMode("today");
+    setPage(0);
+  }, []);
+
+  const handleToggleViewMode = useCallback(() => {
+    setFilterState((prev) => ({ ...prev, reportDate: "" }));
+    setViewMode((prev) => (prev === "today" ? "month" : "today"));
     setPage(0);
   }, []);
 
@@ -68,6 +144,54 @@ export default function DailyReportsPage() {
   const items = data?.items ?? [];
   const totalCount = data?.totalCount ?? 0;
 
+  // حساب مؤشرات KPI للشهر الحالي بالكامل في المتصفح
+  const monthKpi = useMemo(() => {
+    if (viewMode !== "month" || filterState.reportDate || items.length === 0) {
+      return null;
+    }
+
+    let sysDays = 0;
+    let totalSysHours = 0;
+    let totalSysActions = 0;
+    let manualDays = 0;
+    let totalManualHours = 0;
+    let totalManualItems = 0;
+
+    for (const r of items) {
+      const actions = r.systemSummary?.totalActions || 0;
+      const hours = r.systemSummary?.spanHours || 0;
+      if (actions > 0) {
+        sysDays += 1;
+        totalSysHours += hours;
+        totalSysActions += actions;
+      }
+      if (r.items?.length > 0) {
+        manualDays += 1;
+        totalManualHours += r.totalHours || 0;
+        totalManualItems += r.items.length;
+      }
+    }
+
+    totalSysHours = roundOne(totalSysHours);
+    totalManualHours = roundOne(totalManualHours);
+
+    return {
+      totalReports: items.length,
+      sysDays,
+      totalSysHours,
+      avgSysHoursPerDay:
+        sysDays > 0 ? roundOne(totalSysHours / sysDays) : 0,
+      totalSysActions,
+      avgMinutesPerAction:
+        totalSysActions > 0 && totalSysHours > 0
+          ? roundOne((totalSysHours * 60) / totalSysActions)
+          : 0,
+      manualDays,
+      totalManualHours,
+      totalManualItems,
+    };
+  }, [viewMode, filterState.reportDate, items]);
+
   return (
     <Box
       sx={{
@@ -79,6 +203,8 @@ export default function DailyReportsPage() {
     >
       <DailyReportsFilterBar
         filters={filterState}
+        viewMode={viewMode}
+        onToggleViewMode={handleToggleViewMode}
         onFilterChange={handleFilterChange}
         onReset={handleResetAll}
         onOpenAdd={() => setAddOpen(true)}
@@ -88,6 +214,49 @@ export default function DailyReportsPage() {
         isAdminOrDirector={isAdminOrDirector}
       />
 
+      {/* ملخص KPI للشهر الحالي (محسوب في المتصفح) */}
+      {monthKpi && (
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: {
+              xs: "repeat(2, 1fr)",
+              md: "repeat(4, 1fr)",
+            },
+            gap: 1.25,
+          }}
+        >
+          <MonthKpiCard
+            label="أيام التقارير"
+            value={monthKpi.totalReports}
+            sub={`تلقائي: ${monthKpi.sysDays} | يدوي: ${monthKpi.manualDays}`}
+            color="primary.main"
+          />
+          <MonthKpiCard
+            label="إجمالي ساعات السيستم"
+            value={`${monthKpi.totalSysHours} س`}
+            sub={`متوسط: ${monthKpi.avgSysHoursPerDay} س/يوم`}
+            color="info.main"
+          />
+          <MonthKpiCard
+            label="إجمالي الحركات"
+            value={monthKpi.totalSysActions}
+            sub={
+              monthKpi.avgMinutesPerAction > 0
+                ? `متوسط: ${monthKpi.avgMinutesPerAction} د/حركة`
+                : "—"
+            }
+            color="secondary.main"
+          />
+          <MonthKpiCard
+            label="إجمالي الساعات اليدوية"
+            value={`${monthKpi.totalManualHours} س`}
+            sub={`عدد البنود: ${monthKpi.totalManualItems}`}
+            color="success.main"
+          />
+        </Box>
+      )}
+
       {/* شبكة الكروت */}
       <Box sx={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
         {isPending ? (
@@ -96,20 +265,23 @@ export default function DailyReportsPage() {
               display: "grid",
               gridTemplateColumns: {
                 xs: "1fr",
-                md: "repeat(2, 1fr)",
-                xl: "repeat(3, 1fr)",
+                lg: "repeat(2, 1fr)",
               },
               gap: 2,
             }}
           >
-            {[1, 2, 3, 4, 5, 6].map((n) => (
-              <Card key={n} elevation={0} sx={{ border: 1, borderColor: "divider", borderRadius: 3 }}>
-                <CardContent sx={{ p: 2.25 }}>
+            {[1, 2, 3, 4].map((n) => (
+              <Card
+                key={n}
+                elevation={0}
+                sx={{ border: 1, borderColor: "divider", borderRadius: 3 }}
+              >
+                <CardContent sx={{ p: 2.5 }}>
                   <Stack spacing={1.5}>
-                    <Skeleton variant="text" width="55%" height={26} />
+                    <Skeleton variant="text" width="55%" height={30} />
                     <Skeleton variant="rounded" height={64} />
-                    <Skeleton variant="rounded" height={64} />
-                    <Skeleton variant="rounded" height={36} />
+                    <Skeleton variant="rounded" height={80} />
+                    <Skeleton variant="rounded" height={40} />
                   </Stack>
                 </CardContent>
               </Card>
@@ -127,7 +299,9 @@ export default function DailyReportsPage() {
             }}
           >
             <Typography variant="body1" color="text.secondary">
-              لا توجد تقارير يومية مطابقة للعرض
+              {viewMode === "today" && !filterState.reportDate
+                ? "لا توجد تقارير مسجلة لليوم حتى الآن"
+                : "لا توجد تقارير يومية مطابقة للعرض"}
             </Typography>
           </Paper>
         ) : (
@@ -136,8 +310,7 @@ export default function DailyReportsPage() {
               display: "grid",
               gridTemplateColumns: {
                 xs: "1fr",
-                md: "repeat(2, 1fr)",
-                xl: "repeat(3, 1fr)",
+                lg: "repeat(2, 1fr)",
               },
               gap: 2,
             }}

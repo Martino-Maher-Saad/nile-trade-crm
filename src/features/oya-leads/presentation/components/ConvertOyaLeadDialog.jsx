@@ -14,6 +14,10 @@ import {
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import ResponsiveDialog from "../../../../shared/components/ResponsiveDialog";
 import { useLookups } from "../../../../shared/lookups/useLookups";
+import {
+  filterDepartmentsByEmployee,
+  filterEmployeesByDepartment,
+} from "../../../../shared/lookups/deptEmployeeUtils";
 import { useAuth } from "../../../auth/context/AuthContext";
 import { createRequest, updateRequest } from "../../../requests/data/requestsRepo";
 import {
@@ -89,15 +93,27 @@ export default function ConvertOyaLeadDialog({ open, lead, onClose, onConverted 
   const departments = lookups?.departments ?? [];
   const stages = lookups?.requestStages ?? [];
 
-  const deptEmployees = useMemo(() => {
-    if (!departmentId) return employees;
-    const deptNum = Number(departmentId);
-    const filtered = employees.filter((e) => {
-      if (e.department_ids?.length > 0) return e.department_ids.includes(deptNum);
-      return e.department_id === deptNum;
-    });
-    return filtered.length > 0 ? filtered : employees;
-  }, [employees, departmentId]);
+  const deptEmployees = useMemo(
+    () =>
+      filterEmployeesByDepartment(
+        employees,
+        departments,
+        departmentId,
+        assignedTo,
+      ),
+    [employees, departments, departmentId, assignedTo],
+  );
+
+  const deptOptions = useMemo(
+    () =>
+      filterDepartmentsByEmployee(
+        departments,
+        employees,
+        assignedTo,
+        departmentId,
+      ),
+    [departments, employees, assignedTo, departmentId],
+  );
 
   useEffect(() => {
     if (!open || !lead) return;
@@ -205,10 +221,22 @@ export default function ConvertOyaLeadDialog({ open, lead, onClose, onConverted 
                   );
                   if (deptObj?.manager_id) {
                     setAssignedTo(deptObj.manager_id);
+                  } else {
+                    const allowed = filterEmployeesByDepartment(
+                      employees,
+                      departments,
+                      nextDept,
+                    );
+                    if (
+                      allowed.length > 0 &&
+                      !allowed.some((emp) => emp.id === assignedTo)
+                    ) {
+                      setAssignedTo(allowed[0].id);
+                    }
                   }
                 }}
               >
-                {departments.map((d) => (
+                {deptOptions.map((d) => (
                   <MenuItem key={d.id} value={String(d.id)}>
                     {d.name_ar}
                   </MenuItem>

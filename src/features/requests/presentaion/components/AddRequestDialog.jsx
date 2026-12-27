@@ -20,6 +20,11 @@ import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import { sanitizeDigitsOnly } from "../../../../core/utils/phoneUtils";
 import ResponsiveDialog from "../../../../shared/components/ResponsiveDialog";
 import { useLookups } from "../../../../shared/lookups/useLookups";
+import {
+  filterDepartmentsByEmployee,
+  filterEmployeesByDepartment,
+  getEmployeeDepartmentIds,
+} from "../../../../shared/lookups/deptEmployeeUtils";
 import { useAuth } from "../../../auth/context/AuthContext";
 import {
   checkDuplicateRequests,
@@ -74,23 +79,44 @@ const AddRequestDialog = memo(function AddRequestDialog({
     [lookups?.employees, effectiveAssignedTo],
   );
 
-  const assigneeDeptIds = useMemo(() => {
-    if (!effectiveAssignee) return [];
-    if (effectiveAssignee.department_ids?.length > 0) {
-      return effectiveAssignee.department_ids;
-    }
-    return effectiveAssignee.department_id
-      ? [effectiveAssignee.department_id]
-      : [];
-  }, [effectiveAssignee]);
+  const assigneeDeptIds = useMemo(
+    () => getEmployeeDepartmentIds(effectiveAssignee, lookups?.departments ?? []),
+    [effectiveAssignee, lookups?.departments],
+  );
 
-  const deptOptions = useMemo(() => {
-    const all = lookups?.departments ?? [];
-    if (assigneeDeptIds.length > 1) {
-      return all.filter((d) => assigneeDeptIds.includes(d.id));
-    }
-    return all;
-  }, [lookups?.departments, assigneeDeptIds]);
+  const deptOptions = useMemo(
+    () =>
+      filterDepartmentsByEmployee(
+        lookups?.departments ?? [],
+        lookups?.employees ?? [],
+        effectiveAssignedTo,
+        deptManuallySet ? form.departmentId : null,
+      ),
+    [
+      lookups?.departments,
+      lookups?.employees,
+      effectiveAssignedTo,
+      deptManuallySet,
+      form.departmentId,
+    ],
+  );
+
+  const empOptions = useMemo(
+    () =>
+      filterEmployeesByDepartment(
+        lookups?.employees ?? [],
+        lookups?.departments ?? [],
+        deptManuallySet ? form.departmentId : null,
+        effectiveAssignedTo,
+      ),
+    [
+      lookups?.employees,
+      lookups?.departments,
+      deptManuallySet,
+      form.departmentId,
+      effectiveAssignedTo,
+    ],
+  );
 
   const effectiveDepartmentId = deptManuallySet
     ? form.departmentId
@@ -487,7 +513,7 @@ const AddRequestDialog = memo(function AddRequestDialog({
                       handleChange("assignedTo", e.target.value);
                     }}
                   >
-                    {(lookups?.employees ?? []).map((emp) => (
+                    {empOptions.map((emp) => (
                       <MenuItem key={emp.id} value={emp.id}>
                         {emp.full_name}
                       </MenuItem>

@@ -18,6 +18,10 @@ import SaveOutlinedIcon from "@mui/icons-material/SaveOutlined";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import { sanitizeDigitsOnly } from "../../../../core/utils/phoneUtils";
 import { useLookups } from "../../../../shared/lookups/useLookups";
+import {
+  filterDepartmentsByEmployee,
+  filterEmployeesByDepartment,
+} from "../../../../shared/lookups/deptEmployeeUtils";
 import { useAuth } from "../../../auth/context/AuthContext";
 import StatusChip from "../../../../shared/components/StatusChip";
 import OrganizationAutocomplete from "./OrganizationAutocomplete";
@@ -117,6 +121,35 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
       (e) => e.id === targetDepartment.manager_id,
     );
   }, [lookups?.employees, targetDepartment?.manager_id]);
+
+  const employeeOptions = useMemo(
+    () =>
+      filterEmployeesByDepartment(
+        lookups?.employees ?? [],
+        lookups?.departments ?? [],
+        form?.departmentId,
+        form?.assignedTo,
+      ),
+    [lookups?.employees, lookups?.departments, form?.departmentId, form?.assignedTo],
+  );
+
+  const departmentOptions = useMemo(
+    () =>
+      filterDepartmentsByEmployee(
+        lookups?.departments ?? [],
+        lookups?.employees ?? [],
+        canTransfer ? form?.assignedTo : request?.assignedTo,
+        form?.departmentId,
+      ),
+    [
+      lookups?.departments,
+      lookups?.employees,
+      canTransfer,
+      form?.assignedTo,
+      request?.assignedTo,
+      form?.departmentId,
+    ],
+  );
 
   const departmentChanged =
     Boolean(request && form?.departmentId) &&
@@ -446,12 +479,33 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
                   label="القسم (اختياري)"
                   disabled={!canEdit}
                   value={form.departmentId}
-                  onChange={(e) =>
-                    setForm((prev) => ({ ...prev, departmentId: e.target.value }))
-                  }
+                  onChange={(e) => {
+                    const nextDeptId = e.target.value;
+                    setForm((prev) => {
+                      const next = { ...prev, departmentId: nextDeptId };
+                      if (canTransfer && nextDeptId) {
+                        const allowed = filterEmployeesByDepartment(
+                          lookups?.employees ?? [],
+                          lookups?.departments ?? [],
+                          nextDeptId,
+                        );
+                        if (
+                          allowed.length > 0 &&
+                          !allowed.some((emp) => emp.id === prev.assignedTo)
+                        ) {
+                          const deptObj = (lookups?.departments ?? []).find(
+                            (d) => String(d.id) === String(nextDeptId),
+                          );
+                          next.assignedTo =
+                            deptObj?.manager_id || allowed[0].id;
+                        }
+                      }
+                      return next;
+                    });
+                  }}
                 >
                   <MenuItem value="">بدون قسم</MenuItem>
-                  {(lookups?.departments ?? []).map((d) => (
+                  {departmentOptions.map((d) => (
                     <MenuItem key={d.id} value={String(d.id)}>
                       {d.name_ar}
                     </MenuItem>
@@ -487,7 +541,7 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
                       setForm((prev) => ({ ...prev, assignedTo: e.target.value }))
                     }
                   >
-                    {(lookups?.employees ?? []).map((emp) => (
+                    {employeeOptions.map((emp) => (
                       <MenuItem key={emp.id} value={emp.id}>
                         {emp.full_name}
                       </MenuItem>

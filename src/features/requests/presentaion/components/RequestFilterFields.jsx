@@ -20,6 +20,9 @@ const SORT_OPTIONS = [
 
 const RequestFilterFields = memo(function RequestFilterFields({
   filters,
+  codeInput,
+  onCodeInputChange,
+  onCodeSubmit,
   phoneInput,
   onPhoneInputChange,
   onPhoneSubmit,
@@ -54,6 +57,29 @@ const RequestFilterFields = memo(function RequestFilterFields({
 
   return (
     <>
+      <Box component="form" onSubmit={onCodeSubmit}>
+        <TextField
+          fullWidth
+          size="small"
+          label="كود الطلب (Enter)"
+          placeholder="مثال: 123 أو SAL-0123"
+          value={codeInput}
+          onChange={(e) => onCodeInputChange(sanitizeDigitsOnly(e.target.value))}
+          slotProps={{
+            htmlInput: { inputMode: "numeric" },
+            input: {
+              endAdornment: (
+                <InputAdornment position="end">
+                  <IconButton type="submit" size="small" edge="end">
+                    <SearchIcon fontSize="small" />
+                  </IconButton>
+                </InputAdornment>
+              ),
+            },
+          }}
+        />
+      </Box>
+
       <Box component="form" onSubmit={onPhoneSubmit}>
         <TextField
           fullWidth
@@ -197,6 +223,38 @@ const RequestFilterFields = memo(function RequestFilterFields({
           </MenuItem>
         ))}
       </TextField>
+
+      <TextField
+        select
+        fullWidth
+        size="small"
+        label="تصفية التاريخ حسب"
+        value={filters.dateField || "created_at"}
+        onChange={(e) => onFilterChange("dateField", e.target.value)}
+      >
+        <MenuItem value="created_at">تاريخ الإنشاء</MenuItem>
+        <MenuItem value="last_activity_at">آخر نشاط</MenuItem>
+      </TextField>
+
+      <TextField
+        type="date"
+        fullWidth
+        size="small"
+        label="من تاريخ"
+        value={filters.dateFrom || ""}
+        onChange={(e) => onFilterChange("dateFrom", e.target.value)}
+        slotProps={{ inputLabel: { shrink: true } }}
+      />
+
+      <TextField
+        type="date"
+        fullWidth
+        size="small"
+        label="إلى تاريخ"
+        value={filters.dateTo || ""}
+        onChange={(e) => onFilterChange("dateTo", e.target.value)}
+        slotProps={{ inputLabel: { shrink: true } }}
+      />
 
       <Box component="form" onSubmit={onPrimaryRequestSubmit}>
         <TextField

@@ -37,10 +37,15 @@ const RequestsFilterBar = memo(function RequestsFilterBar({
   onClearGlobalSearch,
   isMobile = false,
 }) {
+  const [codeInput, setCodeInput] = useState(filters.requestId || "");
   const [phoneInput, setPhoneInput] = useState(filters.leadPhone || "");
   const [primaryRequestInput, setPrimaryRequestInput] = useState(
     filters.primaryRequest || "",
   );
+
+  useEffect(() => {
+    setCodeInput(filters.requestId || "");
+  }, [filters.requestId]);
 
   useEffect(() => {
     setPhoneInput(filters.leadPhone || "");
@@ -51,6 +56,7 @@ const RequestsFilterBar = memo(function RequestsFilterBar({
   }, [filters.primaryRequest]);
 
   const activeFiltersCount = [
+    filters.requestId,
     filters.leadPhone,
     filters.requestTypeId,
     filters.stageId,
@@ -59,6 +65,9 @@ const RequestsFilterBar = memo(function RequestsFilterBar({
     filters.centerId,
     filters.organization,
     filters.departmentId,
+    filters.sourceId,
+    filters.dateFrom,
+    filters.dateTo,
     filters.primaryRequest,
     filters.assignedTo,
   ].filter(Boolean).length;
@@ -81,6 +90,8 @@ const RequestsFilterBar = memo(function RequestsFilterBar({
     return (
       <RequestsMobileFilters
         filters={filters}
+        codeInput={codeInput}
+        onCodeInputChange={setCodeInput}
         phoneInput={phoneInput}
         onPhoneInputChange={setPhoneInput}
         primaryRequestInput={primaryRequestInput}
@@ -106,6 +117,11 @@ const RequestsFilterBar = memo(function RequestsFilterBar({
       />
     );
   }
+
+  const handleCodeSubmit = (e) => {
+    e.preventDefault();
+    onFilterChange("requestId", codeInput.trim());
+  };
 
   const handlePhoneSubmit = (e) => {
     e.preventDefault();
@@ -148,6 +164,9 @@ const RequestsFilterBar = memo(function RequestsFilterBar({
         >
           <RequestFilterFields
             filters={filters}
+            codeInput={codeInput}
+            onCodeInputChange={setCodeInput}
+            onCodeSubmit={handleCodeSubmit}
             phoneInput={phoneInput}
             onPhoneInputChange={setPhoneInput}
             onPhoneSubmit={handlePhoneSubmit}

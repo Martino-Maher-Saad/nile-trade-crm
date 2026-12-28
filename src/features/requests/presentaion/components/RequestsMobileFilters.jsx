@@ -23,6 +23,8 @@ import RequestFilterFields from "./RequestFilterFields";
 
 const RequestsMobileFilters = memo(function RequestsMobileFilters({
   filters,
+  codeInput,
+  onCodeInputChange,
   phoneInput,
   onPhoneInputChange,
   primaryRequestInput,
@@ -47,6 +49,12 @@ const RequestsMobileFilters = memo(function RequestsMobileFilters({
   onClearGlobalSearch,
 }) {
   const [open, setOpen] = useState(false);
+
+  const handleCodeSubmit = (e) => {
+    e.preventDefault();
+    onFilterChange("requestId", codeInput.trim());
+    setOpen(false);
+  };
 
   const handlePhoneSubmit = (e) => {
     e.preventDefault();
@@ -166,6 +174,9 @@ const RequestsMobileFilters = memo(function RequestsMobileFilters({
           <Stack spacing={2}>
             <RequestFilterFields
               filters={filters}
+              codeInput={codeInput}
+              onCodeInputChange={onCodeInputChange}
+              onCodeSubmit={handleCodeSubmit}
               phoneInput={phoneInput}
               onPhoneInputChange={onPhoneInputChange}
               onPhoneSubmit={handlePhoneSubmit}
@@ -195,6 +206,9 @@ const RequestsMobileFilters = memo(function RequestsMobileFilters({
           <Button
             variant="contained"
             onClick={() => {
+              if (codeInput.trim() !== (filters.requestId || "")) {
+                onFilterChange("requestId", codeInput.trim());
+              }
               if (phoneInput.trim() !== (filters.leadPhone || "")) {
                 onFilterChange("leadPhone", phoneInput.trim());
               }

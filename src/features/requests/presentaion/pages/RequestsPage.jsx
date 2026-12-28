@@ -26,6 +26,7 @@ const SEARCH_MODE_LABELS = {
 };
 
 const INITIAL_FILTERS = {
+  requestId: "",
   leadPhone: "",
   requestTypeId: "",
   stageId: "",
@@ -35,6 +36,9 @@ const INITIAL_FILTERS = {
   organization: null,
   departmentId: "",
   sourceId: "",
+  dateField: "created_at",
+  dateFrom: "",
+  dateTo: "",
   primaryRequest: "",
   assignedTo: "",
 };
@@ -103,6 +107,10 @@ export default function RequestsPage() {
           : null,
       onlyWithoutDepartment: filterState.departmentId === "__none__",
       sourceId: filterState.sourceId ? Number(filterState.sourceId) : null,
+      requestId: filterState.requestId ? Number(filterState.requestId) : null,
+      dateField: filterState.dateField || "created_at",
+      dateFrom: filterState.dateFrom || null,
+      dateTo: filterState.dateTo || null,
       primaryRequest: filterState.primaryRequest || null,
       assignedTo: filterState.assignedTo || null,
       viewScope,

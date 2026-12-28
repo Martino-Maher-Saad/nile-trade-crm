@@ -115,6 +115,10 @@ export function useRequests(filters = {}) {
       filters.assignedTo ||
       filters.departmentId ||
       filters.onlyWithoutDepartment ||
+      filters.sourceId ||
+      filters.requestId ||
+      filters.dateFrom ||
+      filters.dateTo ||
       filters.primaryRequest ||
       filters.searchQuery,
   );

@@ -15,6 +15,10 @@ export const fetchRequests = async ({
   departmentIds = null,
   onlyWithoutDepartment = false,
   sourceId = null,
+  requestId = null,
+  dateField = "created_at",
+  dateFrom = null,
+  dateTo = null,
   primaryRequest = null,
   leadPhone = null,
   leadPhones = null,
@@ -69,6 +73,13 @@ export const fetchRequests = async ({
     query = query.in("department_id", departmentIds);
   }
   if (sourceId) query = query.eq("source_id", sourceId);
+  if (requestId) query = query.eq("id", requestId);
+  if (dateFrom || dateTo) {
+    const safeDateField =
+      dateField === "last_activity_at" ? "last_activity_at" : "created_at";
+    if (dateFrom) query = query.gte(safeDateField, `${dateFrom}T00:00:00`);
+    if (dateTo) query = query.lte(safeDateField, `${dateTo}T23:59:59.999`);
+  }
   if (primaryRequest) query = query.ilike("primary_request", `%${primaryRequest}%`);
   if (leadPhone) query = query.ilike("lead_phone", `%${leadPhone}%`);
   if (leadPhones) query = query.in("lead_phone", leadPhones);

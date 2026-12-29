@@ -28,6 +28,8 @@ import OrganizationAutocomplete from "./OrganizationAutocomplete";
 import ExtraPhonesInput from "./ExtraPhonesInput";
 import ContactActionButtons from "./ContactActionButtons";
 
+const UNKNOWN_LOCATION = "__unknown__";
+
 const formatLogDate = (value) => {
   if (!value) return "—";
   const date = new Date(value);
@@ -101,12 +103,15 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
     return selected?.name_ar === "مصر";
   }, [lookups?.countries, form?.countryId]);
 
+  const hasRealGov =
+    isEgypt && form?.governorateId && form.governorateId !== UNKNOWN_LOCATION;
+
   const centersForGov = useMemo(() => {
-    if (!isEgypt || !form?.governorateId) return [];
+    if (!hasRealGov) return [];
     return (lookups?.centers ?? []).filter(
       (c) => c.governorate_id === Number(form.governorateId),
     );
-  }, [lookups?.centers, isEgypt, form?.governorateId]);
+  }, [lookups?.centers, hasRealGov, form?.governorateId]);
 
   const targetDepartment = useMemo(() => {
     if (!form?.departmentId) return null;
@@ -179,8 +184,10 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
       origExtra.length !== currExtra.length ||
       origExtra.some((p, i) => p !== currExtra[i]);
 
-    const effectiveGov = isEgypt ? form.governorateId : "";
-    const effectiveCenter = isEgypt ? form.centerId : "";
+    const normalizeLoc = (val) =>
+      !val || val === UNKNOWN_LOCATION ? "" : String(val);
+    const effectiveGov = isEgypt ? normalizeLoc(form.governorateId) : "";
+    const effectiveCenter = hasRealGov ? normalizeLoc(form.centerId) : "";
 
     return (
       Boolean(form.note.trim()) ||
@@ -225,7 +232,14 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
       return setError("يرجى اختيار الدولة");
     }
     if (isEgypt && !form.governorateId) {
-      return setError("المحافظة مطلوبة لطلبات داخل مصر");
+      return setError(
+        "يرجى تحديد المحافظة (أو اختيار «غير محدد» إن لم تكن متوفرة حالياً)",
+      );
+    }
+    if (hasRealGov && !form.centerId) {
+      return setError(
+        "يرجى تحديد المركز (أو اختيار «غير محدد» إن لم يكن متوفراً حالياً)",
+      );
     }
     if (!form.primaryRequest.trim()) {
       return setError("الطلب الرئيسي لا يمكن أن يكون فارغاً");
@@ -240,10 +254,15 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
         requestTypeId: Number(form.requestTypeId),
         stageId: Number(form.stageId),
         countryId: Number(form.countryId),
-        governorateId: isEgypt && form.governorateId ? Number(form.governorateId) : null,
-        clearGovernorate: !isEgypt && Boolean(request.governorateId),
-        centerId: isEgypt && form.centerId ? Number(form.centerId) : null,
-        clearCenter: (!isEgypt || !form.centerId) && Boolean(request.centerId),
+        governorateId: hasRealGov ? Number(form.governorateId) : null,
+        clearGovernorate: !hasRealGov && Boolean(request.governorateId),
+        centerId:
+          hasRealGov && form.centerId && form.centerId !== UNKNOWN_LOCATION
+            ? Number(form.centerId)
+            : null,
+        clearCenter:
+          (!hasRealGov || !form.centerId || form.centerId === UNKNOWN_LOCATION) &&
+          Boolean(request.centerId),
         organizationId: form.organization?.id || null,
         clearOrganization: !form.organization && Boolean(request.organizationId),
         address: form.address.trim(),
@@ -418,6 +437,7 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
                   fullWidth
                   size="small"
                   label={isEgypt ? "المحافظة *" : "المحافظة (لمصر فقط)"}
+                  error={canEdit && isEgypt && !form.governorateId}
                   disabled={!canEdit || !isEgypt}
                   value={isEgypt ? form.governorateId : ""}
                   onChange={(e) =>
@@ -428,6 +448,9 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
                     }))
                   }
                 >
+                  <MenuItem value={UNKNOWN_LOCATION}>
+                    غير محدد (لا يمكن التحديد حالياً)
+                  </MenuItem>
                   {(lookups?.governorates ?? []).map((g) => (
                     <MenuItem key={g.id} value={String(g.id)}>
                       {g.name_ar}
@@ -439,14 +462,17 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
                   select
                   fullWidth
                   size="small"
-                  label="المركز (اختياري)"
-                  disabled={!canEdit || !isEgypt || !form.governorateId}
-                  value={isEgypt ? form.centerId : ""}
+                  label={hasRealGov ? "المركز *" : "المركز"}
+                  error={canEdit && hasRealGov && !form.centerId}
+                  disabled={!canEdit || !hasRealGov}
+                  value={hasRealGov ? form.centerId : ""}
                   onChange={(e) =>
                     setForm((prev) => ({ ...prev, centerId: e.target.value }))
                   }
                 >
-                  <MenuItem value="">بدون مركز</MenuItem>
+                  <MenuItem value={UNKNOWN_LOCATION}>
+                    غير محدد (لا يمكن التحديد حالياً)
+                  </MenuItem>
                   {centersForGov.map((c) => (
                     <MenuItem key={c.id} value={String(c.id)}>
                       {c.name_ar}

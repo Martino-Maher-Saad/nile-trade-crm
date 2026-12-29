@@ -30,8 +30,9 @@ import {
   checkDuplicateRequests,
   checkLeadByPhone,
 } from "../../data/requestsRepo";
-import OrganizationAutocomplete from "./OrganizationAutocomplete";
 import ExtraPhonesInput from "./ExtraPhonesInput";
+
+const UNKNOWN_LOCATION = "__unknown__";
 
 const INITIAL_FORM = {
   leadPhone: "",
@@ -124,13 +125,7 @@ const AddRequestDialog = memo(function AddRequestDialog({
       ? String(assigneeDeptIds[0])
       : "";
 
-  const defaultCountryId = useMemo(() => {
-    const countries = lookups?.countries ?? [];
-    const egypt = countries.find((c) => c.name_ar === "مصر") || countries[0];
-    return egypt ? String(egypt.id) : "";
-  }, [lookups?.countries]);
-
-  const effectiveCountryId = form.countryId || defaultCountryId;
+  const effectiveCountryId = form.countryId || "";
   const isEgypt = useMemo(() => {
     const selected = (lookups?.countries ?? []).find(
       (c) => String(c.id) === String(effectiveCountryId),
@@ -146,12 +141,7 @@ const AddRequestDialog = memo(function AddRequestDialog({
 
   const effectiveRequestTypeId = form.requestTypeId || defaultRequestTypeId;
 
-  const defaultSourceId = useMemo(() => {
-    const sources = lookups?.requestSources ?? [];
-    const exhibitions =
-      sources.find((s) => s.code === "exhibitions") || sources[0];
-    return exhibitions ? String(exhibitions.id) : "";
-  }, [lookups?.requestSources]);
+  const defaultSourceId = "";
 
   const effectiveSourceId = form.sourceId || defaultSourceId;
 
@@ -163,12 +153,15 @@ const AddRequestDialog = memo(function AddRequestDialog({
     return filtered.length > 0 ? filtered : stages;
   }, [lookups?.requestStages, effectiveRequestTypeId]);
 
+  const hasRealGov =
+    isEgypt && form.governorateId && form.governorateId !== UNKNOWN_LOCATION;
+
   const centersForGov = useMemo(() => {
-    if (!form.governorateId) return [];
+    if (!hasRealGov) return [];
     return (lookups?.centers ?? []).filter(
       (c) => c.governorate_id === Number(form.governorateId),
     );
-  }, [lookups?.centers, form.governorateId]);
+  }, [lookups?.centers, hasRealGov, form.governorateId]);
 
   const handleClose = () => {
     setForm(INITIAL_FORM);
@@ -246,9 +239,12 @@ const AddRequestDialog = memo(function AddRequestDialog({
         stageId: Number(form.stageId),
         countryId: Number(effectiveCountryId),
         governorateId:
-          isEgypt && form.governorateId ? Number(form.governorateId) : null,
-        centerId: isEgypt && form.centerId ? Number(form.centerId) : null,
-        organizationId: form.organization?.id || null,
+          hasRealGov ? Number(form.governorateId) : null,
+        centerId:
+          hasRealGov && form.centerId && form.centerId !== UNKNOWN_LOCATION
+            ? Number(form.centerId)
+            : null,
+        organizationId: null,
         address: form.address.trim() || null,
         locationUrl: form.locationUrl.trim() || null,
         primaryRequest: form.primaryRequest.trim(),
@@ -285,7 +281,13 @@ const AddRequestDialog = memo(function AddRequestDialog({
       return setError("يرجى اختيار الدولة");
     }
     if (isEgypt && !form.governorateId) {
-      return setError("المحافظة مطلوبة لطلبات داخل مصر");
+      return setError("يرجى اختيار المحافظة (أو «غير محدد» لو لسه غير معروفة)");
+    }
+    if (hasRealGov && !form.centerId) {
+      return setError("يرجى اختيار المركز (أو «غير محدد» لو لسه غير معروف)");
+    }
+    if (!effectiveSourceId) {
+      return setError("يرجى اختيار مصدر الطلب");
     }
     if (!form.primaryRequest.trim()) {
       return setError("الطلب الرئيسي مطلوب");
@@ -449,12 +451,14 @@ const AddRequestDialog = memo(function AddRequestDialog({
 
                 <TextField
                   select
+                  required
                   fullWidth
                   size="small"
                   label="الدولة *"
                   value={effectiveCountryId}
                   onChange={(e) => handleChange("countryId", e.target.value)}
                 >
+                  <MenuItem value="">— اختر الدولة —</MenuItem>
                   {(lookups?.countries ?? []).map((c) => (
                     <MenuItem key={c.id} value={String(c.id)}>
                       {c.name_ar}
@@ -471,8 +475,11 @@ const AddRequestDialog = memo(function AddRequestDialog({
                   disabled={!isEgypt}
                   onChange={(e) => handleChange("governorateId", e.target.value)}
                 >
+                  <MenuItem value={UNKNOWN_LOCATION}>
+                    غير محدد (لا يمكن التحديد حالياً)
+                  </MenuItem>
                   {(lookups?.governorates ?? []).map((g) => (
-                    <MenuItem key={g.id} value={g.id}>
+                    <MenuItem key={g.id} value={String(g.id)}>
                       {g.name_ar}
                     </MenuItem>
                   ))}
@@ -482,24 +489,20 @@ const AddRequestDialog = memo(function AddRequestDialog({
                   select
                   fullWidth
                   size="small"
-                  label="المركز (اختياري)"
-                  value={isEgypt ? form.centerId : ""}
-                  disabled={!isEgypt || !form.governorateId}
+                  label={hasRealGov ? "المركز *" : "المركز"}
+                  value={hasRealGov ? form.centerId : ""}
+                  disabled={!hasRealGov}
                   onChange={(e) => handleChange("centerId", e.target.value)}
                 >
-                  <MenuItem value="">بدون مركز</MenuItem>
+                  <MenuItem value={UNKNOWN_LOCATION}>
+                    غير محدد (لا يمكن التحديد حالياً)
+                  </MenuItem>
                   {centersForGov.map((c) => (
-                    <MenuItem key={c.id} value={c.id}>
+                    <MenuItem key={c.id} value={String(c.id)}>
                       {c.name_ar}
                     </MenuItem>
                   ))}
                 </TextField>
-
-                <OrganizationAutocomplete
-                  label="المؤسسة (اختياري)"
-                  value={form.organization}
-                  onChange={(org) => handleChange("organization", org)}
-                />
 
                 {canAssignOthers && (
                   <TextField
@@ -545,12 +548,14 @@ const AddRequestDialog = memo(function AddRequestDialog({
 
                 <TextField
                   select
+                  required
                   fullWidth
                   size="small"
                   label="المصدر *"
                   value={effectiveSourceId}
                   onChange={(e) => handleChange("sourceId", e.target.value)}
                 >
+                  <MenuItem value="">— اختر المصدر —</MenuItem>
                   {(lookups?.requestSources ?? []).map((s) => (
                     <MenuItem key={s.id} value={String(s.id)}>
                       {s.name_ar}

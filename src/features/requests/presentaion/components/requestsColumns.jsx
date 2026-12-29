@@ -6,13 +6,6 @@ import NotificationsNoneOutlinedIcon from "@mui/icons-material/NotificationsNone
 import StatusChip from "../../../../shared/components/StatusChip";
 import ContactActionButtons from "./ContactActionButtons";
 
-const REQUEST_TYPE_TONE = {
-  sales: "info",
-  maintenance: "warning",
-  spare_parts: "neutral",
-  complaint: "error",
-};
-
 const getStageTone = (row) => {
   const code = row.stageCode || "";
   if (code === "lost" || code.includes("cancel") || code.includes("reject")) {
@@ -24,268 +17,436 @@ const getStageTone = (row) => {
   return "info";
 };
 
-const formatDateTime = (value) => {
-  if (!value) return "—";
+const formatDateTimeParts = (value) => {
+  if (!value) return null;
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat("ar-EG", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
+  if (Number.isNaN(date.getTime())) return { dateStr: String(value), timeStr: "" };
+  const pad = (n) => String(n).padStart(2, "0");
+  const rawHours = date.getHours();
+  const period = rawHours >= 12 ? "PM" : "AM";
+  const hours12 = rawHours % 12 || 12;
+  return {
+    dateStr: `${date.getFullYear()}/${pad(date.getMonth() + 1)}/${pad(date.getDate())}`,
+    timeStr: `${pad(hours12)}:${pad(date.getMinutes())} ${period}`,
+  };
+};
+
+const tooltipSlotProps = {
+  tooltip: {
+    sx: {
+      maxWidth: 360,
+      whiteSpace: "pre-line",
+      fontSize: "0.82rem",
+    },
+  },
 };
 
 export const getRequestsColumns = ({ onOpenDetails, onOpenReminder } = {}) => [
+  // 1. الكود
   {
     field: "code",
     headerName: "الكود",
-    width: 115,
+    width: 95,
     sortable: false,
     renderCell: ({ value }) => (
-      <Typography
-        variant="body2"
-        sx={{ fontWeight: 700, color: "primary.main", fontFamily: "Inter, sans-serif" }}
-      >
-        {value}
-      </Typography>
+      <Tooltip title={value || ""} arrow slotProps={tooltipSlotProps}>
+        <Typography
+          variant="body2"
+          noWrap
+          sx={{
+            fontWeight: 700,
+            color: "primary.main",
+            fontFamily: "Inter, sans-serif",
+          }}
+        >
+          {value}
+        </Typography>
+      </Tooltip>
     ),
   },
-  {
-    field: "stageName",
-    headerName: "المرحلة",
-    width: 150,
-    sortable: false,
-    renderCell: ({ row, value }) => (
-      <StatusChip label={value || "—"} tone={getStageTone(row)} dot />
-    ),
-  },
+  // 2. اسم ورقم العميل
   {
     field: "leadPhone",
     headerName: "العميل",
-    minWidth: 175,
+    width: 145,
     sortable: false,
     renderCell: ({ row }) => {
       const extraCount = row.extraPhones?.length || 0;
-      const extraTooltip = extraCount
-        ? `أرقام إضافية: ${row.extraPhones.join(" / ")}`
-        : "";
+      const tipLines = [
+        row.leadName ? `الاسم: ${row.leadName}` : "",
+        `الرقم: ${row.leadPhone}`,
+        extraCount ? `أرقام إضافية: ${row.extraPhones.join(" / ")}` : "",
+      ].filter(Boolean);
 
       return (
-        <Box sx={{ display: "flex", flexDirection: "column", justifyContent: "center", py: 0.5 }}>
-          <Tooltip title={extraTooltip} arrow disableHoverListener={!extraCount}>
+        <Tooltip
+          title={tipLines.join("\n")}
+          arrow
+          slotProps={tooltipSlotProps}
+        >
+          <Box
+            sx={{
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "center",
+              py: 0.5,
+              width: "100%",
+              minWidth: 0,
+            }}
+          >
             <Typography
               variant="body2"
               fontWeight={600}
-              sx={{ direction: "ltr", textAlign: "left", fontFamily: "Inter, sans-serif" }}
+              sx={{ fontFamily: "Inter, sans-serif" }}
               noWrap
             >
               {row.leadPhone}
               {extraCount > 0 && (
-                <Box component="span" sx={{ color: "primary.main", fontSize: "0.75rem", ml: 0.5 }}>
+                <Box
+                  component="span"
+                  sx={{ color: "primary.main", fontSize: "0.75rem", ml: 0.5 }}
+                >
                   (+{extraCount})
                 </Box>
               )}
             </Typography>
-          </Tooltip>
-          {row.leadName && (
-            <Typography variant="caption" color="text.secondary" noWrap>
-              {row.leadName}
-            </Typography>
-          )}
-        </Box>
+            {row.leadName && (
+              <Typography variant="caption" color="text.secondary" noWrap>
+                {row.leadName}
+              </Typography>
+            )}
+          </Box>
+        </Tooltip>
       );
     },
   },
+  // 3. القسم
   {
-    field: "organizationName",
-    headerName: "المؤسسة",
-    minWidth: 170,
-    flex: 0.9,
-    sortable: false,
-    renderCell: ({ row }) =>
-      row.organizationId ? (
-        <Typography variant="body2" fontWeight={500} noWrap>
-          {row.organizationName}
-        </Typography>
-      ) : (
-        <Typography variant="caption" color="text.muted">
-          غير مربوط بمؤسسة
-        </Typography>
-      ),
-  },
-  {
-    field: "countryName",
-    headerName: "الدولة",
+    field: "departmentName",
+    headerName: "القسم",
     width: 105,
     sortable: false,
     renderCell: ({ value }) => (
-      <Typography variant="body2" fontWeight={500} noWrap>
-        {value || "—"}
-      </Typography>
-    ),
-  },
-  {
-    field: "governorateName",
-    headerName: "المحافظة / المركز",
-    minWidth: 155,
-    sortable: false,
-    renderCell: ({ row }) => (
-      <Box sx={{ display: "flex", flexDirection: "column", justifyContent: "center", py: 0.5 }}>
-        <Typography variant="body2" fontWeight={500} noWrap>
-          {row.governorateName || "—"}
-        </Typography>
-        <Typography variant="caption" color="text.secondary" noWrap>
-          {row.centerName || "—"}
-        </Typography>
-      </Box>
-    ),
-  },
-  {
-    field: "address",
-    headerName: "العنوان",
-    minWidth: 160,
-    flex: 0.9,
-    sortable: false,
-    renderCell: ({ value }) => (
-      <Tooltip title={value || ""} arrow disableHoverListener={!value}>
+      <Tooltip
+        title={value && value !== "—" ? value : ""}
+        arrow
+        disableHoverListener={!value || value === "—"}
+        slotProps={tooltipSlotProps}
+      >
         <Typography variant="body2" color="text.secondary" noWrap>
           {value || "—"}
         </Typography>
       </Tooltip>
     ),
   },
+  // 4. المرحلة
   {
-    field: "locationUrl",
-    headerName: "الموقع",
-    width: 85,
-    align: "center",
-    headerAlign: "center",
+    field: "stageName",
+    headerName: "المرحلة",
+    width: 130,
     sortable: false,
-    renderCell: ({ value }) =>
-      value ? (
-        <Tooltip title="فتح الموقع على الخريطة">
-          <IconButton
-            size="small"
-            color="primary"
-            component="a"
-            href={value}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <LocationOnOutlinedIcon fontSize="small" />
-          </IconButton>
-        </Tooltip>
-      ) : (
-        <Typography variant="caption" color="text.muted">
-          —
-        </Typography>
-      ),
+    renderCell: ({ row, value }) => (
+      <Tooltip
+        title={value || ""}
+        arrow
+        disableHoverListener={!value}
+        slotProps={tooltipSlotProps}
+      >
+        <Box sx={{ maxWidth: "100%", overflow: "hidden" }}>
+          <StatusChip label={value || "—"} tone={getStageTone(row)} dot />
+        </Box>
+      </Tooltip>
+    ),
   },
+  // 5. الموظف المسؤول (LTR لأن الأسماء بالإنجليزي)
   {
     field: "assignedToName",
     headerName: "المسؤول",
-    width: 140,
-    sortable: false,
-    renderCell: ({ value }) => (
-      <Typography variant="body2" fontWeight={500} noWrap>
-        {value}
-      </Typography>
-    ),
-  },
-  {
-    field: "departmentName",
-    headerName: "القسم",
     width: 120,
     sortable: false,
     renderCell: ({ value }) => (
-      <Typography variant="body2" color="text.secondary" noWrap>
-        {value || "—"}
-      </Typography>
+      <Tooltip
+        title={value || ""}
+        arrow
+        disableHoverListener={!value}
+        slotProps={tooltipSlotProps}
+      >
+        <Box
+          dir="ltr"
+          style={{ direction: "ltr", textAlign: "left" }}
+          sx={{ width: "100%", minWidth: 0, overflow: "hidden" }}
+        >
+          <Typography
+            variant="body2"
+            fontWeight={500}
+            noWrap
+            dir="ltr"
+            style={{ direction: "ltr", textAlign: "left" }}
+            sx={{
+              width: "100%",
+              fontFamily: "Inter, sans-serif",
+            }}
+          >
+            {value || "—"}
+          </Typography>
+        </Box>
+      </Tooltip>
     ),
   },
-  {
-    field: "sourceName",
-    headerName: "المصدر",
-    width: 115,
-    sortable: false,
-    renderCell: ({ value }) => (
-      <Typography variant="body2" color="text.secondary" noWrap>
-        {value || "—"}
-      </Typography>
-    ),
-  },
+  // 6. الطلب الرئيسي / الفرعي
   {
     field: "primaryRequest",
     headerName: "الطلب الرئيسي / الفرعي",
-    minWidth: 210,
-    flex: 1.2,
+    width: 175,
     sortable: false,
-    renderCell: ({ row }) => (
-      <Box sx={{ display: "flex", flexDirection: "column", justifyContent: "center", py: 0.5 }}>
-        <Typography variant="body2" fontWeight={500} noWrap>
-          {row.primaryRequest || "—"}
-        </Typography>
-        {row.secondaryRequest && (
-          <Typography variant="caption" color="text.secondary" noWrap>
-            {row.secondaryRequest}
-          </Typography>
-        )}
-      </Box>
-    ),
+    renderCell: ({ row }) => {
+      const tipText = [
+        row.primaryRequest ? `الرئيسي: ${row.primaryRequest}` : "",
+        row.secondaryRequest ? `الفرعي: ${row.secondaryRequest}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n");
+
+      return (
+        <Tooltip
+          title={tipText}
+          arrow
+          disableHoverListener={!tipText}
+          slotProps={tooltipSlotProps}
+        >
+          <Box
+            sx={{
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "center",
+              py: 0.5,
+              width: "100%",
+              minWidth: 0,
+            }}
+          >
+            <Typography variant="body2" fontWeight={500} noWrap>
+              {row.primaryRequest || "—"}
+            </Typography>
+            {row.secondaryRequest && (
+              <Typography variant="caption" color="text.secondary" noWrap>
+                {row.secondaryRequest}
+              </Typography>
+            )}
+          </Box>
+        </Tooltip>
+      );
+    },
   },
+  // 7. آخر ملاحظة
   {
     field: "lastNote",
     headerName: "آخر ملاحظة",
-    minWidth: 190,
-    flex: 1,
+    width: 165,
     sortable: false,
     renderCell: ({ row }) => {
-      const list = row.notes || [];
+      const list = Array.isArray(row.notes) ? row.notes : [];
       const latest = list.length > 0 ? list[list.length - 1] : null;
-      const text = latest?.note || latest?.text || "";
+      const text =
+        typeof latest === "string"
+          ? latest
+          : latest?.note || latest?.text || latest?.message || "";
       return (
-        <Tooltip title={text} arrow disableHoverListener={!text}>
-          <Typography variant="body2" color="text.secondary" noWrap>
+        <Tooltip
+          title={text}
+          arrow
+          disableHoverListener={!text}
+          slotProps={tooltipSlotProps}
+        >
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            noWrap
+            sx={{ width: "100%" }}
+          >
             {text || "—"}
           </Typography>
         </Tooltip>
       );
     },
   },
+  // 8. المكان / العنوان
+  {
+    field: "locationSummary",
+    headerName: "المكان / العنوان",
+    width: 155,
+    sortable: false,
+    renderCell: ({ row }) => {
+      const isEgypt = (row.countryName || "").trim() === "مصر";
+      const line1 = isEgypt
+        ? [row.governorateName, row.centerName].filter(Boolean).join(" • ")
+        : row.countryName && row.countryName !== "—"
+          ? row.countryName
+          : "";
+      const line2 = (row.address || "").trim();
+      const tooltipText = [line1, line2].filter(Boolean).join("\n");
+
+      if (!line1 && !line2) {
+        return (
+          <Typography variant="caption" color="text.muted">
+            —
+          </Typography>
+        );
+      }
+
+      return (
+        <Tooltip
+          title={tooltipText}
+          arrow
+          disableHoverListener={!tooltipText}
+          slotProps={tooltipSlotProps}
+        >
+          <Box
+            sx={{
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "center",
+              py: 0.5,
+              width: "100%",
+              minWidth: 0,
+            }}
+          >
+            {line1 && (
+              <Typography variant="body2" fontWeight={500} noWrap>
+                {line1}
+              </Typography>
+            )}
+            {line2 && (
+              <Typography variant="caption" color="text.secondary" noWrap>
+                {line2}
+              </Typography>
+            )}
+          </Box>
+        </Tooltip>
+      );
+    },
+  },
+  // 9. المصدر
+  {
+    field: "sourceName",
+    headerName: "المصدر",
+    width: 95,
+    sortable: false,
+    renderCell: ({ value }) => (
+      <Tooltip
+        title={value && value !== "—" ? value : ""}
+        arrow
+        disableHoverListener={!value || value === "—"}
+        slotProps={tooltipSlotProps}
+      >
+        <Typography variant="body2" color="text.secondary" noWrap>
+          {value || "—"}
+        </Typography>
+      </Tooltip>
+    ),
+  },
+  // 10. آخر نشاط
   {
     field: "lastActivityAt",
     headerName: "آخر نشاط",
-    width: 155,
+    width: 96,
     sortable: true,
-    renderCell: ({ value }) => (
-      <Typography variant="caption" color="text.secondary">
-        {formatDateTime(value)}
-      </Typography>
-    ),
+    renderCell: ({ value }) => {
+      const parts = formatDateTimeParts(value);
+      if (!parts) return <Typography variant="caption" color="text.muted">—</Typography>;
+      return (
+        <Tooltip
+          title={`${parts.dateStr} ${parts.timeStr}`}
+          arrow
+          slotProps={tooltipSlotProps}
+        >
+          <Box sx={{ display: "flex", flexDirection: "column", justifyContent: "center", py: 0.5 }}>
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              noWrap
+              sx={{ fontFamily: "Inter, sans-serif", lineHeight: 1.3 }}
+            >
+              {parts.dateStr}
+            </Typography>
+            {parts.timeStr && (
+              <Typography
+                variant="caption"
+                color="text.muted"
+                noWrap
+                sx={{ fontFamily: "Inter, sans-serif", lineHeight: 1.3 }}
+              >
+                {parts.timeStr}
+              </Typography>
+            )}
+          </Box>
+        </Tooltip>
+      );
+    },
   },
+  // 11. تاريخ الإنشاء
   {
     field: "createdAt",
     headerName: "تاريخ الإنشاء",
-    width: 155,
+    width: 96,
     sortable: true,
-    renderCell: ({ value }) => (
-      <Typography variant="caption" color="text.muted">
-        {formatDateTime(value)}
-      </Typography>
-    ),
+    renderCell: ({ value }) => {
+      const parts = formatDateTimeParts(value);
+      if (!parts) return <Typography variant="caption" color="text.muted">—</Typography>;
+      return (
+        <Tooltip
+          title={`${parts.dateStr} ${parts.timeStr}`}
+          arrow
+          slotProps={tooltipSlotProps}
+        >
+          <Box sx={{ display: "flex", flexDirection: "column", justifyContent: "center", py: 0.5 }}>
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              noWrap
+              sx={{ fontFamily: "Inter, sans-serif", lineHeight: 1.3 }}
+            >
+              {parts.dateStr}
+            </Typography>
+            {parts.timeStr && (
+              <Typography
+                variant="caption"
+                color="text.muted"
+                noWrap
+                sx={{ fontFamily: "Inter, sans-serif", lineHeight: 1.3 }}
+              >
+                {parts.timeStr}
+              </Typography>
+            )}
+          </Box>
+        </Tooltip>
+      );
+    },
   },
+  // 12. الإجراءات (+ زرار الموقع)
   {
     field: "actions",
     headerName: "إجراءات",
-    width: 155,
+    width: 170,
     align: "center",
     headerAlign: "center",
     sortable: false,
     renderCell: ({ row }) => (
       <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
+        {row.locationUrl && (
+          <Tooltip title="فتح الموقع على الخريطة">
+            <IconButton
+              size="small"
+              color="primary"
+              component="a"
+              href={row.locationUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <LocationOnOutlinedIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
+        )}
         <ContactActionButtons requestId={row.id} phone={row.leadPhone} />
         <Tooltip title={row.reminderAt ? "تعديل التذكير" : "إضافة تذكير"}>
           <IconButton

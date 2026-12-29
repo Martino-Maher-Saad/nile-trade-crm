@@ -48,7 +48,9 @@ export default function Layout() {
             flexGrow: 1,
             minWidth: 0,
             overflowY: "auto",
-            p: { xs: 1.5, md: 3 },
+            px: { xs: 1.25, md: 2 },
+            pt: { xs: 1, md: 1.25 },
+            pb: { xs: 1.5, md: 2 },
           }}
         >
           <Outlet />

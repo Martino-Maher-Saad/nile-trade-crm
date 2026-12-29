@@ -9,7 +9,6 @@ import {
 import SearchIcon from "@mui/icons-material/Search";
 import { sanitizeDigitsOnly } from "../../../../core/utils/phoneUtils";
 import { useLookups } from "../../../../shared/lookups/useLookups";
-import OrganizationAutocomplete from "./OrganizationAutocomplete";
 
 const SORT_OPTIONS = [
   { value: "lastActivityAt:desc", label: "آخر نشاط (الأحدث)" },
@@ -26,9 +25,6 @@ const RequestFilterFields = memo(function RequestFilterFields({
   phoneInput,
   onPhoneInputChange,
   onPhoneSubmit,
-  primaryRequestInput,
-  onPrimaryRequestInputChange,
-  onPrimaryRequestSubmit,
   onFilterChange,
   sortValue,
   onSortChange,
@@ -57,29 +53,6 @@ const RequestFilterFields = memo(function RequestFilterFields({
 
   return (
     <>
-      <Box component="form" onSubmit={onCodeSubmit}>
-        <TextField
-          fullWidth
-          size="small"
-          label="كود الطلب (Enter)"
-          placeholder="مثال: 123 أو SAL-0123"
-          value={codeInput}
-          onChange={(e) => onCodeInputChange(sanitizeDigitsOnly(e.target.value))}
-          slotProps={{
-            htmlInput: { inputMode: "numeric" },
-            input: {
-              endAdornment: (
-                <InputAdornment position="end">
-                  <IconButton type="submit" size="small" edge="end">
-                    <SearchIcon fontSize="small" />
-                  </IconButton>
-                </InputAdornment>
-              ),
-            },
-          }}
-        />
-      </Box>
-
       <Box component="form" onSubmit={onPhoneSubmit}>
         <TextField
           fullWidth
@@ -123,6 +96,59 @@ const RequestFilterFields = memo(function RequestFilterFields({
         select
         fullWidth
         size="small"
+        label="القسم"
+        value={filters.departmentId}
+        onChange={(e) => onFilterChange("departmentId", e.target.value)}
+      >
+        <MenuItem value="">الكل</MenuItem>
+        {scope?.isTopManager && (
+          <MenuItem value="__none__">بدون قسم</MenuItem>
+        )}
+        {departmentOptions.map((d) => (
+          <MenuItem key={d.id} value={d.id}>
+            {d.name_ar}
+          </MenuItem>
+        ))}
+      </TextField>
+
+      <TextField
+        select
+        fullWidth
+        size="small"
+        label="المصدر"
+        value={filters.sourceId}
+        onChange={(e) => onFilterChange("sourceId", e.target.value)}
+      >
+        <MenuItem value="">الكل</MenuItem>
+        {(lookups?.requestSources ?? []).map((s) => (
+          <MenuItem key={s.id} value={s.id}>
+            {s.name_ar}
+          </MenuItem>
+        ))}
+      </TextField>
+
+      {canViewAll && (
+        <TextField
+          select
+          fullWidth
+          size="small"
+          label="الموظف المسؤول"
+          value={filters.assignedTo}
+          onChange={(e) => onFilterChange("assignedTo", e.target.value)}
+        >
+          <MenuItem value="">الكل</MenuItem>
+          {employeeOptions.map((emp) => (
+            <MenuItem key={emp.id} value={emp.id}>
+              {emp.full_name}
+            </MenuItem>
+          ))}
+        </TextField>
+      )}
+
+      <TextField
+        select
+        fullWidth
+        size="small"
         label="ترتيب حسب"
         value={sortValue}
         onChange={(e) => onSortChange(e.target.value)}
@@ -133,6 +159,38 @@ const RequestFilterFields = memo(function RequestFilterFields({
           </MenuItem>
         ))}
       </TextField>
+
+      <TextField
+        select
+        fullWidth
+        size="small"
+        label="التاريخ حسب"
+        value={filters.dateField || "created_at"}
+        onChange={(e) => onFilterChange("dateField", e.target.value)}
+      >
+        <MenuItem value="created_at">تاريخ الإنشاء</MenuItem>
+        <MenuItem value="last_activity_at">آخر نشاط</MenuItem>
+      </TextField>
+
+      <TextField
+        type="date"
+        fullWidth
+        size="small"
+        label="من تاريخ"
+        value={filters.dateFrom || ""}
+        onChange={(e) => onFilterChange("dateFrom", e.target.value)}
+        slotProps={{ inputLabel: { shrink: true } }}
+      />
+
+      <TextField
+        type="date"
+        fullWidth
+        size="small"
+        label="إلى تاريخ"
+        value={filters.dateTo || ""}
+        onChange={(e) => onFilterChange("dateTo", e.target.value)}
+        slotProps={{ inputLabel: { shrink: true } }}
+      />
 
       <TextField
         select
@@ -183,88 +241,16 @@ const RequestFilterFields = memo(function RequestFilterFields({
         ))}
       </TextField>
 
-      <OrganizationAutocomplete
-        label="فلتر بالمؤسسة"
-        value={filters.organization}
-        onChange={(org) => onFilterChange("organization", org)}
-      />
-
-      <TextField
-        select
-        fullWidth
-        size="small"
-        label="القسم"
-        value={filters.departmentId}
-        onChange={(e) => onFilterChange("departmentId", e.target.value)}
-      >
-        <MenuItem value="">الكل</MenuItem>
-        {scope?.isTopManager && (
-          <MenuItem value="__none__">بدون قسم</MenuItem>
-        )}
-        {departmentOptions.map((d) => (
-          <MenuItem key={d.id} value={d.id}>
-            {d.name_ar}
-          </MenuItem>
-        ))}
-      </TextField>
-
-      <TextField
-        select
-        fullWidth
-        size="small"
-        label="المصدر"
-        value={filters.sourceId}
-        onChange={(e) => onFilterChange("sourceId", e.target.value)}
-      >
-        <MenuItem value="">الكل</MenuItem>
-        {(lookups?.requestSources ?? []).map((s) => (
-          <MenuItem key={s.id} value={s.id}>
-            {s.name_ar}
-          </MenuItem>
-        ))}
-      </TextField>
-
-      <TextField
-        select
-        fullWidth
-        size="small"
-        label="تصفية التاريخ حسب"
-        value={filters.dateField || "created_at"}
-        onChange={(e) => onFilterChange("dateField", e.target.value)}
-      >
-        <MenuItem value="created_at">تاريخ الإنشاء</MenuItem>
-        <MenuItem value="last_activity_at">آخر نشاط</MenuItem>
-      </TextField>
-
-      <TextField
-        type="date"
-        fullWidth
-        size="small"
-        label="من تاريخ"
-        value={filters.dateFrom || ""}
-        onChange={(e) => onFilterChange("dateFrom", e.target.value)}
-        slotProps={{ inputLabel: { shrink: true } }}
-      />
-
-      <TextField
-        type="date"
-        fullWidth
-        size="small"
-        label="إلى تاريخ"
-        value={filters.dateTo || ""}
-        onChange={(e) => onFilterChange("dateTo", e.target.value)}
-        slotProps={{ inputLabel: { shrink: true } }}
-      />
-
-      <Box component="form" onSubmit={onPrimaryRequestSubmit}>
+      <Box component="form" onSubmit={onCodeSubmit}>
         <TextField
           fullWidth
           size="small"
-          label="الطلب الرئيسي (Enter)"
-          placeholder="معدات..."
-          value={primaryRequestInput}
-          onChange={(e) => onPrimaryRequestInputChange(e.target.value)}
+          label="كود الطلب (Enter)"
+          placeholder="123"
+          value={codeInput}
+          onChange={(e) => onCodeInputChange(sanitizeDigitsOnly(e.target.value))}
           slotProps={{
+            htmlInput: { inputMode: "numeric" },
             input: {
               endAdornment: (
                 <InputAdornment position="end">
@@ -277,24 +263,6 @@ const RequestFilterFields = memo(function RequestFilterFields({
           }}
         />
       </Box>
-
-      {canViewAll && (
-        <TextField
-          select
-          fullWidth
-          size="small"
-          label="الموظف المسؤول"
-          value={filters.assignedTo}
-          onChange={(e) => onFilterChange("assignedTo", e.target.value)}
-        >
-          <MenuItem value="">الكل</MenuItem>
-          {employeeOptions.map((emp) => (
-            <MenuItem key={emp.id} value={emp.id}>
-              {emp.full_name}
-            </MenuItem>
-          ))}
-        </TextField>
-      )}
     </>
   );
 });

@@ -21,6 +21,7 @@ import { useLookups } from "../../../../shared/lookups/useLookups";
 import {
   filterDepartmentsByEmployee,
   filterEmployeesByDepartment,
+  getEmployeeDepartmentIds,
 } from "../../../../shared/lookups/deptEmployeeUtils";
 import { useAuth } from "../../../auth/context/AuthContext";
 import StatusChip from "../../../../shared/components/StatusChip";
@@ -245,6 +246,33 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
       return setError("الطلب الرئيسي لا يمكن أن يكون فارغاً");
     }
 
+    // لو الطلب بدون قسم وتم تعديل الطلب الرئيسي/الفرعي/الملاحظة/المرحلة:
+    // نملأ القسم تلقائياً لو للموظف المسؤول قسم واحد فقط، وإلا نُلزم المستخدم باختيار قسم من أقسامه.
+    let effectiveDeptId = form.departmentId || "";
+    const coreFieldEdited =
+      Boolean(form.note.trim()) ||
+      form.primaryRequest.trim() !== (request.primaryRequest || "") ||
+      form.secondaryRequest.trim() !== (request.secondaryRequest || "") ||
+      form.stageId !== String(request.stageId || "");
+
+    if (!request.departmentId && !effectiveDeptId && coreFieldEdited) {
+      const targetEmpId = canTransfer
+        ? form.assignedTo || request.assignedTo
+        : request.assignedTo;
+      const targetEmp = (lookups?.employees ?? []).find(
+        (emp) => emp.id === targetEmpId,
+      );
+      const empDeptIds = getEmployeeDepartmentIds(
+        targetEmp,
+        lookups?.departments ?? [],
+      );
+      if (empDeptIds.length === 1) {
+        effectiveDeptId = String(empDeptIds[0]);
+      } else {
+        return setError("يرجى تحديد القسم التابع له الطلب قبل حفظ التعديلات");
+      }
+    }
+
     try {
       await onSave({
         requestId: request.id,
@@ -270,8 +298,8 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
         primaryRequest: form.primaryRequest.trim(),
         secondaryRequest: form.secondaryRequest.trim(),
         assignedTo: canTransfer ? form.assignedTo || null : null,
-        departmentId: form.departmentId ? Number(form.departmentId) : null,
-        clearDepartment: !form.departmentId && Boolean(request.departmentId),
+        departmentId: effectiveDeptId ? Number(effectiveDeptId) : null,
+        clearDepartment: !effectiveDeptId && Boolean(request.departmentId),
         sourceId: form.sourceId ? Number(form.sourceId) : null,
         note: form.note.trim() || null,
       });

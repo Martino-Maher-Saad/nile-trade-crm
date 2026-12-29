@@ -13,10 +13,12 @@ export function useRequestMutations({ onResetToDefault } = {}) {
 
   const handleKeepViewSuccess = () => {
     queryClient.invalidateQueries({ queryKey: ["requests", "list"] });
+    queryClient.invalidateQueries({ queryKey: ["reminders"] });
   };
 
   const handleBulkSuccess = () => {
     queryClient.invalidateQueries({ queryKey: ["requests", "list"] });
+    queryClient.invalidateQueries({ queryKey: ["reminders"] });
     onResetToDefault?.();
   };
 

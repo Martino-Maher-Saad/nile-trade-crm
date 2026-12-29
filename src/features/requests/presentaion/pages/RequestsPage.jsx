@@ -1,9 +1,10 @@
 import { useCallback, useMemo, useState } from "react";
-import { Box } from "@mui/material";
+import { Box, Chip, Stack } from "@mui/material";
 import { useQueryClient } from "@tanstack/react-query";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useIsMobile } from "../../../../shared/hooks/useIsMobile";
 import { useAuth } from "../../../auth/context/AuthContext";
+import { useTaskCounts } from "../../../reminders/hooks/useTaskCounts";
 import { useRequests, useRequestScope } from "../../hooks/useRequests";
 import { useRequestMutations } from "../../hooks/useRequestMutations";
 import RequestsTable from "../components/RequestsTable";
@@ -45,7 +46,8 @@ const INITIAL_FILTERS = {
 
 export default function RequestsPage() {
   const isMobile = useIsMobile();
-  const { can } = useAuth();
+  const navigate = useNavigate();
+  const { user, can } = useAuth();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -62,6 +64,11 @@ export default function RequestsPage() {
   const scope = useRequestScope();
   const [viewScope, setViewScope] = useState("mine");
   const canViewAll = scope.canToggleScope && viewScope === "all";
+
+  const { data: taskCounts } = useTaskCounts({
+    assignedTo: user?.id || null,
+    departmentIds: null,
+  });
 
   const [filterState, setFilterState] = useState(INITIAL_FILTERS);
   const [paginationModel, setPaginationModel] = useState({
@@ -216,6 +223,37 @@ export default function RequestsPage() {
         gap: 1.5,
       }}
     >
+      <Stack
+        direction="row"
+        spacing={0.75}
+        sx={{ alignItems: "center", flexWrap: "wrap", gap: 0.75 }}
+      >
+        <Chip
+          clickable
+          size="small"
+          color={taskCounts?.overdueRequests > 0 ? "error" : "default"}
+          variant={taskCounts?.overdueRequests > 0 ? "filled" : "outlined"}
+          label={`طلبات متأخرة: ${taskCounts?.overdueRequests ?? 0}`}
+          onClick={() => navigate("/reminders?tab=overdue")}
+        />
+        <Chip
+          clickable
+          size="small"
+          color={taskCounts?.overdueReminders > 0 ? "error" : "default"}
+          variant="outlined"
+          label={`تذكيرات متأخرة: ${taskCounts?.overdueReminders ?? 0}`}
+          onClick={() => navigate("/reminders?tab=scheduled&status=overdue")}
+        />
+        <Chip
+          clickable
+          size="small"
+          color={taskCounts?.todayReminders > 0 ? "warning" : "default"}
+          variant="outlined"
+          label={`تذكيرات اليوم: ${taskCounts?.todayReminders ?? 0}`}
+          onClick={() => navigate("/reminders?tab=scheduled&status=today")}
+        />
+      </Stack>
+
       <RequestsFilterBar
         filters={{ ...filterState, organization: activeOrg }}
         onFilterChange={handleFilterChange}

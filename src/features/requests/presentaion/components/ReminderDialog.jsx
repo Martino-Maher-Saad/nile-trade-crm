@@ -13,7 +13,7 @@ import {
 import NotificationsActiveOutlinedIcon from "@mui/icons-material/NotificationsActiveOutlined";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import ResponsiveDialog from "../../../../shared/components/ResponsiveDialog";
-import { setRequestReminder } from "../../data/requestsRepo";
+import { setRequestReminder, transferRequests } from "../../data/requestsRepo";
 
 const toDateTimeLocal = (value) => {
   if (!value) {
@@ -44,8 +44,25 @@ const ReminderDialog = memo(function ReminderDialog({
     setError("");
   }, [request]);
 
+  const isReassigning =
+    Boolean(request && canAssignOthers && targetUserId) &&
+    targetUserId !== request.assignedTo;
+
+  const targetEmployeeName =
+    employeeOptions.find((e) => e.id === targetUserId)?.full_name || "الموظف الجديد";
+
   const mutation = useMutation({
-    mutationFn: setRequestReminder,
+    mutationFn: async (payload) => {
+      if (payload.shouldTransfer && payload.targetUserId) {
+        await transferRequests([payload.requestId], payload.targetUserId);
+      }
+      return setRequestReminder({
+        requestId: payload.requestId,
+        remindAt: payload.remindAt,
+        note: payload.note,
+        targetUserId: payload.targetUserId,
+      });
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["requests", "list"] });
       queryClient.invalidateQueries({ queryKey: ["reminders"] });
@@ -67,15 +84,18 @@ const ReminderDialog = memo(function ReminderDialog({
       remindAt: `${remindAt}:00`,
       note: note.trim() || null,
       targetUserId: canAssignOthers ? targetUserId || null : null,
+      shouldTransfer: isReassigning,
     });
   };
 
   const handleClear = () => {
-    if (!request) return;
+    if (!request || !canAssignOthers) return;
     mutation.mutate({
       requestId: request.id,
       remindAt: null,
       note: null,
+      targetUserId: null,
+      shouldTransfer: false,
     });
   };
 
@@ -132,6 +152,14 @@ const ReminderDialog = memo(function ReminderDialog({
                   </TextField>
                 )}
 
+                {isReassigning && (
+                  <Alert severity="warning">
+                    تنبيه: سيتم تحويل هذا الطلب من{" "}
+                    <strong>{request.assignedToName || "الموظف الحالي"}</strong>{" "}
+                    إلى <strong>{targetEmployeeName}</strong> ليظهر له التذكير!
+                  </Alert>
+                )}
+
                 <TextField
                   fullWidth
                   size="small"
@@ -147,7 +175,7 @@ const ReminderDialog = memo(function ReminderDialog({
 
             <DialogActions sx={{ px: 2.5, py: 1.5, justifyContent: "space-between" }}>
               <Box>
-                {request.reminderAt && (
+                {canAssignOthers && request.reminderAt && (
                   <Button
                     color="error"
                     size="small"

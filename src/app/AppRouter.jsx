@@ -8,7 +8,7 @@ import RemindersPage from "../features/reminders/presentation/pages/RemindersPag
 import OrganizationsPage from "../features/organizations/presentation/pages/OrganizationsPage";
 import OyaLeadsPage from "../features/oya-leads/presentation/pages/OyaLeadsPage";
 import DailyReportsPage from "../features/daily-reports/presentation/pages/DailyReportsPage";
-import AdminReportsPage from "../features/admin-reports/presentation/pages/AdminReportsPage";
+import DashboardPage from "../features/dashboard/presentation/pages/DashboardPage";
 import SettingsPage from "../features/settings/presentation/pages/SettingsPage";
 import { ROUTE_ROLES } from "./routePermissions";
 
@@ -44,10 +44,7 @@ export default function AppRouter() {
           <Route
             element={<ProtectedRoute allowedRoles={ROUTE_ROLES.dashboard} />}
           >
-            <Route
-              path="/dashboard"
-              element={<ComingSoonPage title="لوحة التحكم التنفيذية" />}
-            />
+            <Route path="/dashboard" element={<DashboardPage />} />
           </Route>
 
           <Route
@@ -89,13 +86,9 @@ export default function AppRouter() {
           </Route>
 
           <Route
-            element={<ProtectedRoute allowedRoles={ROUTE_ROLES.adminReports} />}
-          >
-            <Route
-              path="/admin-reports"
-              element={<AdminReportsPage />}
-            />
-          </Route>
+            path="/admin-reports"
+            element={<Navigate to="/dashboard" replace />}
+          />
 
           <Route
             element={<ProtectedRoute allowedRoles={ROUTE_ROLES.settings} />}

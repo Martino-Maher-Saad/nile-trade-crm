@@ -20,7 +20,6 @@ import AutoAwesomeOutlinedIcon from "@mui/icons-material/AutoAwesomeOutlined";
 import AssignmentOutlinedIcon from "@mui/icons-material/AssignmentOutlined";
 import NotificationsActiveOutlinedIcon from "@mui/icons-material/NotificationsActiveOutlined";
 import EventNoteOutlinedIcon from "@mui/icons-material/EventNoteOutlined";
-import AssessmentOutlinedIcon from "@mui/icons-material/AssessmentOutlined";
 import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
 import MenuOpenIcon from "@mui/icons-material/MenuOpen";
 import LogoutIcon from "@mui/icons-material/Logout";
@@ -74,12 +73,6 @@ const AppDrawer = memo(function AppDrawer({ open, onToggle, isMobile = false }) 
         label: t("drawer.daily_reports"),
         icon: <EventNoteOutlinedIcon fontSize="small" />,
         roles: ROUTE_ROLES.dailyReports,
-      },
-      {
-        path: "/admin-reports",
-        label: t("drawer.admin_reports"),
-        icon: <AssessmentOutlinedIcon fontSize="small" />,
-        roles: ROUTE_ROLES.adminReports,
       },
       {
         path: "/settings",

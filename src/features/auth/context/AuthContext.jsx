@@ -8,6 +8,7 @@ import {
 } from "react";
 import { supabase } from "../../../core/lib/supabaseClient";
 import { getUserProfile, loginUser, logoutUser } from "../data/authRepo";
+import { clearAllDashboardCache } from "../../dashboard/utils/dashboardCache";
 
 const AuthContext = createContext(null);
 
@@ -36,7 +37,10 @@ export function AuthProvider({ children }) {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "SIGNED_OUT") setUser(null);
+      if (event === "SIGNED_OUT") {
+        clearAllDashboardCache();
+        setUser(null);
+      }
     });
     return () => subscription.unsubscribe();
   }, []);
@@ -48,6 +52,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   const logout = useCallback(async () => {
+    clearAllDashboardCache();
     await logoutUser();
     setUser(null);
   }, []);

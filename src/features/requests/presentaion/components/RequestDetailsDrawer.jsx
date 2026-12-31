@@ -129,7 +129,19 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
     );
   }, [lookups?.employees, targetDepartment?.manager_id]);
 
+  const isOwnRequest = Boolean(request && request.assignedTo === user?.id);
+  const selectedDeptIsManaged =
+    isTopManager ||
+    !form?.departmentId ||
+    scope.managedDepartmentIds.includes(Number(form.departmentId));
+
   const employeeOptions = useMemo(() => {
+    if (!isTopManager && scope.isDeptManager && !selectedDeptIsManaged) {
+      const selfEmp = (lookups?.employees ?? []).find(
+        (emp) => emp.id === (form?.assignedTo || user?.id),
+      );
+      return selfEmp ? [selfEmp] : [];
+    }
     const baseEmployees = isTopManager
       ? lookups?.employees ?? []
       : scope.allowedEmployees;
@@ -141,19 +153,24 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
     );
   }, [
     isTopManager,
+    scope.isDeptManager,
+    selectedDeptIsManaged,
     scope.allowedEmployees,
     lookups?.employees,
     lookups?.departments,
     form?.departmentId,
     form?.assignedTo,
+    user?.id,
   ]);
 
   const departmentOptions = useMemo(() => {
-    const baseDepartments = isTopManager
+    const canSeeMemberDepts =
+      isTopManager ||
+      !scope.isDeptManager ||
+      (isOwnRequest && (form?.assignedTo || request?.assignedTo) === user?.id);
+    const baseDepartments = canSeeMemberDepts
       ? lookups?.departments ?? []
-      : scope.isDeptManager
-        ? scope.allowedDepartments
-        : lookups?.departments ?? [];
+      : scope.allowedDepartments;
     return filterDepartmentsByEmployee(
       baseDepartments,
       lookups?.employees ?? [],
@@ -163,6 +180,7 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
   }, [
     isTopManager,
     scope.isDeptManager,
+    isOwnRequest,
     scope.allowedDepartments,
     lookups?.departments,
     lookups?.employees,
@@ -170,6 +188,7 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
     form?.assignedTo,
     request?.assignedTo,
     form?.departmentId,
+    user?.id,
   ]);
 
   const departmentChanged =
@@ -637,9 +656,16 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
                     const nextDeptId = e.target.value;
                     setForm((prev) => {
                       const next = { ...prev, departmentId: nextDeptId };
-                      if (canTransfer && nextDeptId) {
+                      const nextIsManaged =
+                        isTopManager ||
+                        !nextDeptId ||
+                        scope.managedDepartmentIds.includes(Number(nextDeptId));
+                      if (canTransfer && nextDeptId && nextIsManaged) {
+                        const baseEmps = isTopManager
+                          ? lookups?.employees ?? []
+                          : scope.allowedEmployees;
                         const allowed = filterEmployeesByDepartment(
-                          lookups?.employees ?? [],
+                          baseEmps,
                           lookups?.departments ?? [],
                           nextDeptId,
                         );
@@ -650,8 +676,12 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
                           const deptObj = (lookups?.departments ?? []).find(
                             (d) => String(d.id) === String(nextDeptId),
                           );
-                          next.assignedTo =
-                            deptObj?.manager_id || allowed[0].id;
+                          const mgrInAllowed =
+                            deptObj?.manager_id &&
+                            allowed.some((emp) => emp.id === deptObj.manager_id);
+                          next.assignedTo = mgrInAllowed
+                            ? deptObj.manager_id
+                            : allowed[0].id;
                         }
                       }
                       return next;

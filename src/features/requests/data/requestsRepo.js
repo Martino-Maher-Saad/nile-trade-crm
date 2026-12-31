@@ -121,6 +121,9 @@ export const createRequest = async (form) => {
     p_secondary_request: form.secondaryRequest || null,
     p_assigned_to: form.assignedTo || null,
     p_department_id: form.departmentId || null,
+    p_whatsapp_phone: form.whatsappPhone
+      ? sanitizeDigitsOnly(form.whatsappPhone)
+      : null,
   });
 
   const createdId = extractCreatedRequestId(result);
@@ -156,6 +159,11 @@ export const updateRequest = async (form) => {
     p_clear_department: Boolean(form.clearDepartment),
     p_request_type_id: form.requestTypeId ?? null,
     p_lead_phone: form.leadPhone ? sanitizeDigitsOnly(form.leadPhone) : null,
+    p_whatsapp_phone:
+      form.whatsappPhone !== undefined
+        ? sanitizeDigitsOnly(form.whatsappPhone || "")
+        : null,
+    p_role_in_org: form.roleInOrg !== undefined ? form.roleInOrg : null,
   });
 
   if (form.sourceId) {

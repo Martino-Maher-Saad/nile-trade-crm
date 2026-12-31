@@ -54,7 +54,7 @@ export const fetchRequests = async ({
       last_activity_at,
       created_by,
       created_at,
-      lead:leads(primary_phone, full_name, extra_phones),
+      lead:leads(primary_phone, full_name, extra_phones, whatsapp_phone, role_in_org, previous_names),
       organization:organizations(id, name)
       `,
     { count: "exact" },
@@ -106,7 +106,7 @@ export const fetchRequests = async ({
 export const fetchLeadByPhone = async (phone) => {
   const { data, error } = await supabase
     .from("leads")
-    .select("primary_phone, full_name, role_in_org, extra_phones")
+    .select("primary_phone, full_name, role_in_org, extra_phones, whatsapp_phone, previous_names")
     .eq("primary_phone", phone)
     .maybeSingle();
 

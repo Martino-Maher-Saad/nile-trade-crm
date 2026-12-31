@@ -38,13 +38,13 @@ const INITIAL_FORM = {
   leadPhone: "",
   leadName: "",
   roleInOrg: "",
+  whatsappPhone: "",
   extraPhones: [],
   requestTypeId: "",
   stageId: "",
   countryId: "",
   governorateId: "",
   centerId: "",
-  organization: null,
   address: "",
   locationUrl: "",
   primaryRequest: "",
@@ -66,6 +66,7 @@ const AddRequestDialog = memo(function AddRequestDialog({
 
   const [form, setForm] = useState(INITIAL_FORM);
   const [leadStatus, setLeadStatus] = useState("idle"); // idle | checking | existing | new
+  const [existingPrevNames, setExistingPrevNames] = useState([]);
   const [deptManuallySet, setDeptManuallySet] = useState(false);
   const [checkingDupes, setCheckingDupes] = useState(false);
   const [duplicateMatches, setDuplicateMatches] = useState([]);
@@ -166,6 +167,7 @@ const AddRequestDialog = memo(function AddRequestDialog({
   const handleClose = () => {
     setForm(INITIAL_FORM);
     setLeadStatus("idle");
+    setExistingPrevNames([]);
     setDeptManuallySet(false);
     setDuplicateMatches([]);
     setCheckingDupes(false);
@@ -183,18 +185,24 @@ const AddRequestDialog = memo(function AddRequestDialog({
       const existing = await checkLeadByPhone(cleanPhone);
       if (existing) {
         setLeadStatus("existing");
+        setExistingPrevNames(
+          Array.isArray(existing.previous_names) ? existing.previous_names : [],
+        );
         setForm((prev) => ({
           ...prev,
           leadName: existing.full_name || "",
           roleInOrg: existing.role_in_org || "",
+          whatsappPhone: existing.whatsapp_phone || "",
           extraPhones: existing.extra_phones || [],
         }));
       } else {
         setLeadStatus("new");
+        setExistingPrevNames([]);
         setForm((prev) => ({
           ...prev,
           leadName: "",
           roleInOrg: "",
+          whatsappPhone: "",
           extraPhones: [],
         }));
       }
@@ -209,6 +217,15 @@ const AddRequestDialog = memo(function AddRequestDialog({
       const next = { ...prev, [key]: value };
       if (key === "leadPhone") {
         setLeadStatus("idle");
+        setExistingPrevNames([]);
+      }
+      if (key === "whatsappPhone") {
+        const cleanWa = sanitizeDigitsOnly(value);
+        if (cleanWa) {
+          next.extraPhones = (prev.extraPhones || []).filter(
+            (p) => sanitizeDigitsOnly(p) !== cleanWa,
+          );
+        }
       }
       if (key === "requestTypeId") {
         const firstStage = (lookups?.requestStages ?? []).find(
@@ -230,11 +247,22 @@ const AddRequestDialog = memo(function AddRequestDialog({
   const performSave = async () => {
     setError("");
     try {
+      const cleanPrimary = sanitizeDigitsOnly(form.leadPhone);
+      const cleanWa = sanitizeDigitsOnly(form.whatsappPhone);
+      const cleanExtras = [
+        ...new Set(
+          (form.extraPhones || [])
+            .map(sanitizeDigitsOnly)
+            .filter((p) => p && p !== cleanPrimary && p !== cleanWa),
+        ),
+      ];
+
       await onSubmit({
-        leadPhone: form.leadPhone.trim(),
-        leadName: leadStatus === "new" ? form.leadName.trim() : null,
-        roleInOrg: leadStatus === "new" ? form.roleInOrg.trim() : null,
-        extraPhones: leadStatus === "new" ? form.extraPhones : [],
+        leadPhone: cleanPrimary,
+        leadName: form.leadName.trim() || null,
+        roleInOrg: form.roleInOrg.trim() || null,
+        whatsappPhone: cleanWa || null,
+        extraPhones: cleanExtras,
         requestTypeId: Number(effectiveRequestTypeId),
         stageId: Number(form.stageId),
         countryId: Number(effectiveCountryId),
@@ -271,8 +299,8 @@ const AddRequestDialog = memo(function AddRequestDialog({
       await handleCheckPhone();
       return;
     }
-    if (leadStatus === "new" && !form.leadName.trim()) {
-      return setError("اسم العميل مطلوب للعميل الجديد");
+    if ((leadStatus === "new" || leadStatus === "existing") && !form.leadName.trim()) {
+      return setError("اسم العميل مطلوب");
     }
     if (!form.stageId) {
       return setError("يرجى اختيار المرحلة");
@@ -376,43 +404,75 @@ const AddRequestDialog = memo(function AddRequestDialog({
 
               {leadStatus === "existing" && (
                 <Alert severity="success" sx={{ mt: 1.5 }}>
-                  العميل مسجل مسبقاً — بياناته للعرض فقط ولا يمكن تعديلها من هنا.
+                  العميل مسجل مسبقاً — يمكنك مراجعة بياناته أو تعديلها/استكمالها هنا قبل الحفظ.
                 </Alert>
               )}
               {leadStatus === "new" && (
                 <Alert severity="info" sx={{ mt: 1.5 }}>
-                  عميل جديد — يرجى إدخال اسمه (والوظيفة اختيارية).
+                  عميل جديد — يرجى إدخال اسمه (الوظيفة والواتساب والأرقام الإضافية اختيارية).
                 </Alert>
               )}
 
               {(leadStatus === "existing" || leadStatus === "new") && (
                 <Stack spacing={1.5} sx={{ mt: 1.5 }}>
-                  <Stack
-                    direction={{ xs: "column", sm: "row" }}
-                    spacing={1.5}
+                  <Box
+                    sx={{
+                      display: "grid",
+                      gridTemplateColumns: { xs: "1fr", sm: "repeat(3, 1fr)" },
+                      gap: 1.5,
+                    }}
                   >
+                    <Box>
+                      <TextField
+                        fullWidth
+                        size="small"
+                        label="اسم العميل *"
+                        value={form.leadName}
+                        onChange={(e) => handleChange("leadName", e.target.value)}
+                      />
+                      {existingPrevNames.length > 0 && (
+                        <Typography
+                          variant="caption"
+                          color="text.secondary"
+                          sx={{ display: "block", mt: 0.35 }}
+                        >
+                          أسماء سابقة:{" "}
+                          {existingPrevNames
+                            .map((item) => item?.name || item)
+                            .filter(Boolean)
+                            .join(" • ")}
+                        </Typography>
+                      )}
+                    </Box>
+
                     <TextField
                       fullWidth
                       size="small"
-                      label="اسم العميل *"
-                      value={form.leadName}
-                      disabled={leadStatus === "existing"}
-                      onChange={(e) => handleChange("leadName", e.target.value)}
-                    />
-                    <TextField
-                      fullWidth
-                      size="small"
-                      label="الوظيفة / الدور في المؤسسة (اختياري)"
+                      label="الوظيفة / الدور (اختياري)"
                       value={form.roleInOrg}
-                      disabled={leadStatus === "existing"}
                       onChange={(e) => handleChange("roleInOrg", e.target.value)}
                     />
-                  </Stack>
+
+                    <TextField
+                      fullWidth
+                      size="small"
+                      label="رقم الواتساب (اختياري)"
+                      placeholder="01xxxxxxxxx"
+                      value={form.whatsappPhone}
+                      slotProps={{ htmlInput: { inputMode: "numeric", dir: "ltr" } }}
+                      onChange={(e) =>
+                        handleChange(
+                          "whatsappPhone",
+                          sanitizeDigitsOnly(e.target.value),
+                        )
+                      }
+                    />
+                  </Box>
 
                   <ExtraPhonesInput
                     phones={form.extraPhones}
                     primaryPhone={form.leadPhone.trim()}
-                    disabled={leadStatus === "existing"}
+                    whatsappPhone={form.whatsappPhone.trim()}
                     onChange={(next) => handleChange("extraPhones", next)}
                   />
                 </Stack>

@@ -68,13 +68,17 @@ export const getRequestsColumns = ({ onOpenDetails, onOpenReminder } = {}) => [
   {
     field: "leadPhone",
     headerName: "العميل",
-    width: 145,
+    width: 155,
     sortable: false,
     renderCell: ({ row }) => {
       const extraCount = row.extraPhones?.length || 0;
+      const hasDistinctWa =
+        Boolean(row.whatsappPhone) && row.whatsappPhone !== row.leadPhone;
       const tipLines = [
         row.leadName ? `الاسم: ${row.leadName}` : "",
-        `الرقم: ${row.leadPhone}`,
+        row.roleInOrg ? `الوظيفة: ${row.roleInOrg}` : "",
+        `الأساسي: ${row.leadPhone}`,
+        hasDistinctWa ? `واتساب: ${row.whatsappPhone}` : "",
         extraCount ? `أرقام إضافية: ${row.extraPhones.join(" / ")}` : "",
       ].filter(Boolean);
 
@@ -110,11 +114,10 @@ export const getRequestsColumns = ({ onOpenDetails, onOpenReminder } = {}) => [
                 </Box>
               )}
             </Typography>
-            {row.leadName && (
-              <Typography variant="caption" color="text.secondary" noWrap>
-                {row.leadName}
-              </Typography>
-            )}
+            <Typography variant="caption" color="text.secondary" noWrap>
+              {row.leadName || "—"}
+              {hasDistinctWa ? ` • واتس: ${row.whatsappPhone}` : ""}
+            </Typography>
           </Box>
         </Tooltip>
       );
@@ -426,7 +429,7 @@ export const getRequestsColumns = ({ onOpenDetails, onOpenReminder } = {}) => [
   {
     field: "actions",
     headerName: "إجراءات",
-    width: 170,
+    width: 185,
     align: "center",
     headerAlign: "center",
     sortable: false,
@@ -447,7 +450,12 @@ export const getRequestsColumns = ({ onOpenDetails, onOpenReminder } = {}) => [
             </IconButton>
           </Tooltip>
         )}
-        <ContactActionButtons requestId={row.id} phone={row.leadPhone} />
+        <ContactActionButtons
+          requestId={row.id}
+          phone={row.leadPhone}
+          whatsappPhone={row.whatsappPhone}
+          extraPhones={row.extraPhones}
+        />
         <Tooltip title={row.reminderAt ? "تعديل التذكير" : "إضافة تذكير"}>
           <IconButton
             size="small"

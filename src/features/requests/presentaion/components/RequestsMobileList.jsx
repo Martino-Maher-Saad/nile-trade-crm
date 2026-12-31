@@ -166,6 +166,16 @@ const RequestsMobileList = memo(function RequestsMobileList({
                         {row.leadPhone}
                       </Box>
                     </Typography>
+                    {row.whatsappPhone && row.whatsappPhone !== row.leadPhone && (
+                      <Typography
+                        variant="caption"
+                        color="success.main"
+                        display="block"
+                        sx={{ fontFamily: "Inter, sans-serif" }}
+                      >
+                        واتساب: {row.whatsappPhone}
+                      </Typography>
+                    )}
                     {row.extraPhones?.length > 0 && (
                       <Typography
                         variant="caption"
@@ -210,7 +220,12 @@ const RequestsMobileList = memo(function RequestsMobileList({
                     </Typography>
 
                     <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
-                      <ContactActionButtons requestId={row.id} phone={row.leadPhone} />
+                      <ContactActionButtons
+                        requestId={row.id}
+                        phone={row.leadPhone}
+                        whatsappPhone={row.whatsappPhone}
+                        extraPhones={row.extraPhones}
+                      />
                       <IconButton
                         size="small"
                         color={row.reminderAt ? "warning" : "default"}

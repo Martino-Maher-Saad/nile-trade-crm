@@ -39,6 +39,11 @@ export const mapRequestRow = (row, maps) => {
 
     leadPhone: row.lead_phone,
     leadName: row.lead?.full_name || "",
+    whatsappPhone: row.lead?.whatsapp_phone || "",
+    roleInOrg: row.lead?.role_in_org || "",
+    previousNames: Array.isArray(row.lead?.previous_names)
+      ? row.lead.previous_names
+      : [],
     extraPhones: row.lead?.extra_phones || [],
 
     organizationId: row.organization_id,

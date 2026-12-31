@@ -195,6 +195,16 @@ function TaskCard({
                 {item.leadPhone}
               </Box>
             </Typography>
+            {item.whatsappPhone && item.whatsappPhone !== item.leadPhone && (
+              <Typography
+                variant="caption"
+                color="success.main"
+                display="block"
+                sx={{ fontFamily: "Inter, sans-serif" }}
+              >
+                واتساب: {item.whatsappPhone}
+              </Typography>
+            )}
             <Typography variant="caption" color="text.secondary" display="block">
               {item.stageName} • {item.departmentName} • المسؤول:{" "}
               <Box
@@ -248,7 +258,12 @@ function TaskCard({
             }}
             onClick={(e) => e.stopPropagation()}
           >
-            <ContactActionButtons requestId={item.id} phone={item.leadPhone} />
+            <ContactActionButtons
+              requestId={item.id}
+              phone={item.leadPhone}
+              whatsappPhone={item.whatsappPhone}
+              extraPhones={item.extraPhones}
+            />
 
             <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
               <Tooltip title={isScheduled ? "تعديل التذكير" : "إضافة تذكير"}>

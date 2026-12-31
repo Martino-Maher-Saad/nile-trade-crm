@@ -11,6 +11,7 @@ import {
   Paper,
   Stack,
   TextField,
+  Tooltip,
   Typography,
 } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
@@ -26,7 +27,6 @@ import {
 import { useAuth } from "../../../auth/context/AuthContext";
 import { useRequestScope } from "../../hooks/useRequests";
 import StatusChip from "../../../../shared/components/StatusChip";
-import OrganizationAutocomplete from "./OrganizationAutocomplete";
 import ExtraPhonesInput from "./ExtraPhonesInput";
 import ContactActionButtons from "./ContactActionButtons";
 
@@ -72,16 +72,14 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
     setForm({
       leadPhone: request.leadPhone || "",
       leadName: request.leadName || "",
+      roleInOrg: request.roleInOrg || "",
+      whatsappPhone: request.whatsappPhone || "",
       extraPhones: request.extraPhones || [],
       requestTypeId: String(request.requestTypeId || ""),
       stageId: String(request.stageId || ""),
       countryId: String(request.countryId || ""),
       governorateId: String(request.governorateId || ""),
       centerId: request.centerId ? String(request.centerId) : "",
-      organization: request.organizationId
-        ? { id: request.organizationId, name: request.organizationName }
-        : null,
-      clearOrganization: false,
       address: request.address || "",
       locationUrl: request.locationUrl || "",
       primaryRequest: request.primaryRequest || "",
@@ -212,12 +210,13 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
       extraChanged ||
       form.leadPhone.trim() !== (request.leadPhone || "") ||
       form.leadName.trim() !== (request.leadName || "") ||
+      form.roleInOrg.trim() !== (request.roleInOrg || "") ||
+      form.whatsappPhone.trim() !== (request.whatsappPhone || "") ||
       form.requestTypeId !== String(request.requestTypeId || "") ||
       form.stageId !== String(request.stageId || "") ||
       form.countryId !== String(request.countryId || "") ||
       effectiveGov !== String(request.governorateId || "") ||
       effectiveCenter !== (request.centerId ? String(request.centerId) : "") ||
-      (form.organization?.id || null) !== (request.organizationId || null) ||
       (form.departmentId || "") !== (request.departmentId ? String(request.departmentId) : "") ||
       (form.sourceId || "") !== (request.sourceId ? String(request.sourceId) : "") ||
       form.address.trim() !== (request.address || "") ||
@@ -291,11 +290,23 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
     }
 
     try {
+      const cleanPrimary = sanitizeDigitsOnly(form.leadPhone);
+      const cleanWa = sanitizeDigitsOnly(form.whatsappPhone);
+      const cleanExtras = [
+        ...new Set(
+          (form.extraPhones || [])
+            .map(sanitizeDigitsOnly)
+            .filter((p) => p && p !== cleanPrimary && p !== cleanWa),
+        ),
+      ];
+
       await onSave({
         requestId: request.id,
-        leadPhone: form.leadPhone.trim(),
+        leadPhone: cleanPrimary,
         leadName: form.leadName.trim(),
-        extraPhones: form.extraPhones,
+        roleInOrg: form.roleInOrg.trim(),
+        whatsappPhone: cleanWa,
+        extraPhones: cleanExtras,
         requestTypeId: Number(form.requestTypeId),
         stageId: Number(form.stageId),
         countryId: Number(form.countryId),
@@ -308,8 +319,8 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
         clearCenter:
           (!hasRealGov || !form.centerId || form.centerId === UNKNOWN_LOCATION) &&
           Boolean(request.centerId),
-        organizationId: form.organization?.id || null,
-        clearOrganization: !form.organization && Boolean(request.organizationId),
+        organizationId: null,
+        clearOrganization: false,
         address: form.address.trim(),
         locationUrl: form.locationUrl.trim(),
         primaryRequest: form.primaryRequest.trim(),
@@ -359,6 +370,8 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
               <ContactActionButtons
                 requestId={request.id}
                 phone={request.leadPhone}
+                whatsappPhone={request.whatsappPhone}
+                extraPhones={request.extraPhones}
               />
               <IconButton onClick={onClose}>
                 <CloseIcon />
@@ -443,14 +456,84 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
                   }
                 />
 
+                <Box>
+                  <TextField
+                    fullWidth
+                    size="small"
+                    label="اسم العميل *"
+                    disabled={!canEdit}
+                    value={form.leadName}
+                    onChange={(e) =>
+                      setForm((prev) => ({ ...prev, leadName: e.target.value }))
+                    }
+                  />
+                  {request.previousNames?.length > 0 && (
+                    <Tooltip
+                      arrow
+                      title={
+                        <Stack spacing={0.5} sx={{ p: 0.25 }}>
+                          {[...request.previousNames].reverse().map((item, idx) => (
+                            <Typography key={idx} variant="caption" display="block">
+                              {item?.name || item}
+                              {item?.by_name ? ` — عدّله: ${item.by_name}` : ""}
+                              {item?.changed_at ? ` (${formatLogDate(item.changed_at)})` : ""}
+                            </Typography>
+                          ))}
+                        </Stack>
+                      }
+                    >
+                      <Typography
+                        variant="caption"
+                        color="text.secondary"
+                        sx={{
+                          display: "inline-block",
+                          mt: 0.35,
+                          cursor: "help",
+                          borderBottom: "1px dotted",
+                          borderColor: "text.disabled",
+                        }}
+                      >
+                        أسماء سابقة:{" "}
+                        {[...request.previousNames]
+                          .reverse()
+                          .map((item) => item?.name || item)
+                          .filter(Boolean)
+                          .join(" • ")}
+                      </Typography>
+                    </Tooltip>
+                  )}
+                </Box>
+
                 <TextField
                   fullWidth
                   size="small"
-                  label="اسم العميل *"
+                  label="رقم الواتساب (اختياري)"
+                  placeholder="01xxxxxxxxx"
                   disabled={!canEdit}
-                  value={form.leadName}
+                  value={form.whatsappPhone}
+                  slotProps={{ htmlInput: { inputMode: "numeric", dir: "ltr" } }}
+                  onChange={(e) => {
+                    const cleanWa = sanitizeDigitsOnly(e.target.value);
+                    setForm((prev) => ({
+                      ...prev,
+                      whatsappPhone: cleanWa,
+                      extraPhones: cleanWa
+                        ? (prev.extraPhones || []).filter(
+                            (p) => sanitizeDigitsOnly(p) !== cleanWa,
+                          )
+                        : prev.extraPhones,
+                    }));
+                  }}
+                />
+
+                <TextField
+                  fullWidth
+                  size="small"
+                  label="الوظيفة / الدور (اختياري)"
+                  disabled={!canEdit}
+                  value={form.roleInOrg}
                   onChange={(e) =>
-                    setForm((prev) => ({ ...prev, leadName: e.target.value }))
+                    setForm((prev) => ({ ...prev, roleInOrg: e.target.value }))
                   }
                 />
 
@@ -656,14 +739,6 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
                   </Alert>
                 )}
 
-                <OrganizationAutocomplete
-                  label="المؤسسة"
-                  value={form.organization}
-                  onChange={(org) =>
-                    setForm((prev) => ({ ...prev, organization: org }))
-                  }
-                />
-
                 <TextField
                   fullWidth
                   size="small"
@@ -679,6 +754,7 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
               <ExtraPhonesInput
                 phones={form.extraPhones}
                 primaryPhone={form.leadPhone}
+                whatsappPhone={form.whatsappPhone}
                 disabled={!canEdit}
                 onChange={(next) =>
                   setForm((prev) => ({ ...prev, extraPhones: next }))

@@ -25,7 +25,7 @@ const REQUEST_SELECT_COLUMNS = `
   last_activity_at,
   created_by,
   created_at,
-  lead:leads(primary_phone, full_name, extra_phones),
+  lead:leads(primary_phone, full_name, extra_phones, whatsapp_phone, role_in_org, previous_names),
   organization:organizations(id, name)
 `;
 

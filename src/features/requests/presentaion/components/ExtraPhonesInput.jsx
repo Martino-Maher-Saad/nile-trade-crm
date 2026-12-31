@@ -8,36 +8,56 @@ const ExtraPhonesInput = memo(function ExtraPhonesInput({
   onChange,
   disabled = false,
   primaryPhone = "",
+  whatsappPhone = "",
 }) {
   const [draft, setDraft] = useState("");
+  const [error, setError] = useState("");
+
+  const cleanPrimary = sanitizeDigitsOnly(primaryPhone);
+  const cleanWa = sanitizeDigitsOnly(whatsappPhone);
 
   const handleAdd = () => {
     const clean = sanitizeDigitsOnly(draft);
     if (!clean) return;
-    if (clean === primaryPhone || phones.includes(clean)) {
-      setDraft("");
+    if (cleanPrimary && clean === cleanPrimary) {
+      setError("هذا الرقم هو الرقم الأساسي للعميل بالفعل");
       return;
     }
+    if (cleanWa && clean === cleanWa) {
+      setError("هذا الرقم هو رقم الواتساب للعميل بالفعل");
+      return;
+    }
+    if (phones.some((p) => sanitizeDigitsOnly(p) === clean)) {
+      setError("هذا الرقم مضاف بالفعل في الأرقام الإضافية");
+      return;
+    }
+    setError("");
     onChange?.([...phones, clean]);
     setDraft("");
   };
 
   const handleRemove = (target) => {
+    setError("");
     onChange?.(phones.filter((p) => p !== target));
   };
 
   return (
     <Box>
       {!disabled && (
-        <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+        <Stack direction="row" spacing={1} sx={{ alignItems: "flex-start" }}>
           <TextField
             fullWidth
             size="small"
             label="أرقام تليفون إضافية (اختياري)"
             placeholder="01xxxxxxxxx"
             value={draft}
+            error={Boolean(error)}
+            helperText={error || undefined}
             slotProps={{ htmlInput: { inputMode: "numeric" } }}
-            onChange={(e) => setDraft(sanitizeDigitsOnly(e.target.value))}
+            onChange={(e) => {
+              setDraft(sanitizeDigitsOnly(e.target.value));
+              if (error) setError("");
+            }}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 e.preventDefault();
@@ -65,7 +85,11 @@ const ExtraPhonesInput = memo(function ExtraPhonesInput({
           sx={{ mt: disabled ? 0 : 1, flexWrap: "wrap", gap: 0.75 }}
         >
           {disabled && (
-            <Typography variant="caption" color="text.secondary" sx={{ alignSelf: "center" }}>
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              sx={{ alignSelf: "center" }}
+            >
               أرقام إضافية:
             </Typography>
           )}

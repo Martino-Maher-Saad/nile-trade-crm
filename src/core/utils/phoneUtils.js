@@ -24,6 +24,18 @@ export const isAndroidDevice = () => {
 };
 
 /**
+ * يحوّل رقم التليفون إلى رابط اتصال (يضيف +20 للأرقام المصرية 01XXXXXXXXX).
+ */
+export const toTelUrl = (phone = "") => {
+  const digits = sanitizeDigitsOnly(phone);
+  if (!digits) return "";
+  if (digits.length === 11 && digits.startsWith("01")) {
+    return `tel:+2${digits}`;
+  }
+  return `tel:${digits}`;
+};
+
+/**
  * يحوّل رقم التليفون إلى رابط واتساب جاهز (يضيف كود مصر 2 للأرقام 01XXXXXXXXX).
  * على أندرويد يفتح واتساب بيزنس مباشرة (com.whatsapp.w4b) مع fallback لـ wa.me.
  */

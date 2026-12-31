@@ -5,6 +5,7 @@ import { ThemeProvider, CssBaseline } from "@mui/material";
 import { BrowserRouter } from "react-router-dom";
 import { createAppTheme, rtlCache, ltrCache } from "./core/theme";
 import { AuthProvider } from "./features/auth/context/AuthContext";
+import { ViewScopeProvider } from "./shared/context/ViewScopeContext";
 import AppRouter from "./app/AppRouter";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "./core/lib/queryClient";
@@ -29,9 +30,11 @@ function App() {
         <CssBaseline />
         <QueryClientProvider client={queryClient}>
           <AuthProvider>
-            <BrowserRouter>
-              <AppRouter />
-            </BrowserRouter>
+            <ViewScopeProvider>
+              <BrowserRouter>
+                <AppRouter />
+              </BrowserRouter>
+            </ViewScopeProvider>
           </AuthProvider>
         </QueryClientProvider>
       </ThemeProvider>

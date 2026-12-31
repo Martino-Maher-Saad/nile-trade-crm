@@ -28,6 +28,7 @@ import BoltOutlinedIcon from "@mui/icons-material/BoltOutlined";
 import EditNoteOutlinedIcon from "@mui/icons-material/EditNoteOutlined";
 import CalendarTodayOutlinedIcon from "@mui/icons-material/CalendarTodayOutlined";
 import { useAuth } from "../../../auth/context/AuthContext";
+import { useViewScope } from "../../../../shared/context/ViewScopeContext";
 import { useLookups } from "../../../../shared/lookups/useLookups";
 import { useDashboardSnapshot } from "../../hooks/useDashboard";
 import { aggregateDashboardSnapshot } from "../../utils/dashboardAggregator";
@@ -73,8 +74,9 @@ export default function DashboardPage() {
     toDate: defaultToday,
   });
 
-  // Instant browser-side filters (0 DB requests!)
-  const [scopeMode, setScopeMode] = useState("mine");
+  // النطاق المشترك بين الطلبات والمهام والداش بورد والتقارير اليومية
+  const { viewScope, setViewScope } = useViewScope();
+  const scopeMode = viewScope === "all" ? "team" : "mine";
   const [departmentId, setDepartmentId] = useState("");
   const [sourceId, setSourceId] = useState("");
   const [employeeId, setEmployeeId] = useState("");
@@ -112,14 +114,16 @@ export default function DashboardPage() {
   const hasInstantFilter = Boolean(departmentId || sourceId || employeeId);
   const isManager = dashboard?.scopeLevel === "manager";
   const isTop = dashboard?.scopeLevel === "top";
+  const canToggleScope = isTop || isManager;
   const showHoursNote = Boolean(departmentId || sourceId);
   const periodLabel = `${snapshot?.from_date || appliedRange.fromDate} ← ${snapshot?.to_date || appliedRange.toDate}`;
 
-  const scopeBadgeLabel = isTop
-    ? "نطاق الشركة"
-    : isManager && scopeMode === "team"
-      ? "نطاق أقسامي"
-      : "أرقامي فقط";
+  const scopeBadgeLabel =
+    isTop && viewScope === "all"
+      ? "نطاق الشركة"
+      : isManager && viewScope === "all"
+        ? "نطاق أقسامي"
+        : "أرقامي فقط";
 
   const wonPct =
     dashboard && dashboard.summary.total > 0
@@ -195,25 +199,29 @@ export default function DashboardPage() {
               </Box>
 
               <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap" }}>
-                {isManager && (
+                {canToggleScope && (
                   <Button
                     size="small"
-                    variant={scopeMode === "team" ? "contained" : "outlined"}
-                    color={scopeMode === "team" ? "secondary" : "primary"}
+                    variant={viewScope === "all" ? "contained" : "outlined"}
+                    color={viewScope === "all" ? "secondary" : "primary"}
                     startIcon={
-                      scopeMode === "team" ? (
+                      viewScope === "all" ? (
                         <PersonOutlinedIcon fontSize="small" />
                       ) : (
                         <GroupsOutlinedIcon fontSize="small" />
                       )
                     }
                     onClick={() => {
-                      setScopeMode((p) => (p === "team" ? "mine" : "team"));
+                      setViewScope(viewScope === "all" ? "mine" : "all");
                       setDepartmentId("");
                       setEmployeeId("");
                     }}
                   >
-                    {scopeMode === "team" ? "أرقامي فقط" : "عرض أقسامي"}
+                    {viewScope === "all"
+                      ? "أرقامي فقط"
+                      : isTop
+                        ? "عرض الشركة"
+                        : "عرض أقسامي"}
                   </Button>
                 )}
 

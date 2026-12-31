@@ -16,7 +16,13 @@ import ReportItemsEditor, {
   validateReportItems,
 } from "./ReportItemsEditor";
 
-const getTodayDateStr = () => new Date().toISOString().slice(0, 10);
+const getTodayDateStr = () =>
+  new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Africa/Cairo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
 
 const AddDailyReportDialog = memo(function AddDailyReportDialog({
   open,
@@ -25,6 +31,7 @@ const AddDailyReportDialog = memo(function AddDailyReportDialog({
   submitting = false,
 }) {
   const { user } = useAuth();
+  const isAdmin = user?.roleCode === "admin";
   const [reportDate, setReportDate] = useState(getTodayDateStr);
   const [items, setItems] = useState([createEmptyReportItem()]);
   const [error, setError] = useState("");
@@ -41,6 +48,9 @@ const AddDailyReportDialog = memo(function AddDailyReportDialog({
     setError("");
 
     if (!reportDate) return setError("يرجى اختيار تاريخ التقرير");
+    if (!isAdmin && reportDate !== getTodayDateStr()) {
+      return setError("يمكن إضافة تقرير لليوم الحالي فقط بتوقيت القاهرة");
+    }
 
     const validationError = validateReportItems(items);
     if (validationError) return setError(validationError);
@@ -80,7 +90,9 @@ const AddDailyReportDialog = memo(function AddDailyReportDialog({
             {error && <Alert severity="error">{error}</Alert>}
 
             <Alert severity="info">
-              يمكن إرسال تقرير واحد فقط لكل يوم، ولا يمكن تعديله بعد الإرسال.
+              {isAdmin
+                ? "يمكنك كأدمن إضافة تقرير لأي تاريخ. لا يُقبل تكرار تقرير يدوي لنفس اليوم."
+                : "يمكن إضافة تقرير يدوي لليوم الحالي فقط بتوقيت القاهرة."}
             </Alert>
 
             <TextField
@@ -88,6 +100,7 @@ const AddDailyReportDialog = memo(function AddDailyReportDialog({
               size="small"
               label="تاريخ التقرير *"
               value={reportDate}
+              disabled={!isAdmin}
               onChange={(e) => setReportDate(e.target.value)}
               slotProps={{ inputLabel: { shrink: true } }}
               sx={{ maxWidth: 240 }}

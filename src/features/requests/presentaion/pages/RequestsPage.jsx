@@ -3,6 +3,7 @@ import { Box, Chip, Stack } from "@mui/material";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useIsMobile } from "../../../../shared/hooks/useIsMobile";
+import { useViewScope } from "../../../../shared/context/ViewScopeContext";
 import { useAuth } from "../../../auth/context/AuthContext";
 import { useTaskCounts } from "../../../reminders/hooks/useTaskCounts";
 import { useRequests, useRequestScope } from "../../hooks/useRequests";
@@ -56,19 +57,33 @@ export default function RequestsPage() {
   const urlOrgId = searchParams.get("orgId");
   const urlOrgName = searchParams.get("orgName");
 
+  const scope = useRequestScope();
+  const { viewScope, setViewScope } = useViewScope();
   const canCreate = can("requests.create");
-  const canTransfer = can("requests.transfer");
+  // التحويل/النسخ من موظف لموظف مسموح لكل مدير قسم أو أعلى (حتى لو دوره sales)
+  const canTransfer = scope.canToggleScope;
   const canDelete = can("requests.delete");
   const canSelectRows = canTransfer || canDelete;
-
-  const scope = useRequestScope();
-  const [viewScope, setViewScope] = useState("mine");
   const canViewAll = scope.canToggleScope && viewScope === "all";
 
-  const { data: taskCounts } = useTaskCounts({
-    assignedTo: user?.id || null,
-    departmentIds: null,
-  });
+  const countScope = useMemo(() => {
+    if (!scope.canToggleScope || viewScope === "mine") {
+      return { assignedTo: user?.id || null, departmentIds: null, orScope: null };
+    }
+    if (scope.isTopManager) {
+      return { assignedTo: null, departmentIds: null, orScope: null };
+    }
+    return {
+      assignedTo: null,
+      departmentIds: null,
+      orScope: {
+        userId: user?.id || null,
+        departmentIds: scope.managedDepartmentIds,
+      },
+    };
+  }, [scope, viewScope, user?.id]);
+
+  const { data: taskCounts } = useTaskCounts(countScope);
 
   const [filterState, setFilterState] = useState(INITIAL_FILTERS);
   const [paginationModel, setPaginationModel] = useState({
@@ -148,23 +163,25 @@ export default function RequestsPage() {
 
   const handleResetAll = useCallback(() => {
     setFilterState(INITIAL_FILTERS);
-    setViewScope("mine");
     if (searchQuery || urlOrgId) setSearchParams({});
     setPaginationModel((prev) => ({ ...prev, page: 0 }));
     setSortModel([{ field: "lastActivityAt", sort: "desc" }]);
     setSelectedIds([]);
   }, [searchQuery, urlOrgId, setSearchParams]);
 
-  const handleViewScopeChange = useCallback((nextScope) => {
-    setViewScope(nextScope);
-    setFilterState((prev) => ({
-      ...prev,
-      assignedTo: "",
-      departmentId: "",
-    }));
-    setPaginationModel((prev) => ({ ...prev, page: 0 }));
-    setSelectedIds([]);
-  }, []);
+  const handleViewScopeChange = useCallback(
+    (nextScope) => {
+      setViewScope(nextScope);
+      setFilterState((prev) => ({
+        ...prev,
+        assignedTo: "",
+        departmentId: "",
+      }));
+      setPaginationModel((prev) => ({ ...prev, page: 0 }));
+      setSelectedIds([]);
+    },
+    [setViewScope],
+  );
 
   const {
     createMutation,
@@ -281,6 +298,7 @@ export default function RequestsPage() {
         canTransferDepartment={scope.isTopManager}
         canDelete={canDelete}
         allowedEmployees={scope.allowedEmployees}
+        allowedDepartments={scope.allowedDepartments}
         onTransfer={transferMutation.mutateAsync}
         onTransferToDepartment={transferToDepartmentMutation.mutateAsync}
         onClone={cloneMutation.mutateAsync}

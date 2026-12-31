@@ -24,6 +24,7 @@ const RequestsBulkBar = memo(function RequestsBulkBar({
   canTransferDepartment = false,
   canDelete = false,
   allowedEmployees = null,
+  allowedDepartments = null,
   onTransfer,
   onTransferToDepartment,
   onClone,
@@ -39,6 +40,18 @@ const RequestsBulkBar = memo(function RequestsBulkBar({
   const departments = lookups?.departments ?? [];
   const allEmployees = lookups?.employees ?? [];
   const employeeOptions = allowedEmployees ?? allEmployees;
+  const transferDeptOptions = allowedDepartments ?? departments;
+
+  const transferEmployeeOptions = useMemo(() => {
+    if (!targetDeptId) return employeeOptions;
+    const targetNum = Number(targetDeptId);
+    const dept = departments.find((d) => Number(d.id) === targetNum);
+    return employeeOptions.filter((e) => {
+      if (dept?.manager_id && e.id === dept.manager_id) return true;
+      const ids = e.department_ids ?? (e.department_id ? [e.department_id] : []);
+      return ids.includes(targetNum);
+    });
+  }, [employeeOptions, departments, targetDeptId]);
 
   const selectedDept = useMemo(
     () => departments.find((d) => String(d.id) === String(targetDeptId)),
@@ -232,20 +245,43 @@ const RequestsBulkBar = memo(function RequestsBulkBar({
                 </TextField>
               </>
             ) : (
-              <TextField
-                select
-                fullWidth
-                size="small"
-                label="اختر الموظف"
-                value={targetUserId}
-                onChange={(e) => setTargetUserId(e.target.value)}
-              >
-                {employeeOptions.map((emp) => (
-                  <MenuItem key={emp.id} value={emp.id}>
-                    {emp.full_name}
-                  </MenuItem>
-                ))}
-              </TextField>
+              <>
+                {transferDeptOptions.length > 0 && (
+                  <TextField
+                    select
+                    fullWidth
+                    size="small"
+                    label="تصفية حسب القسم"
+                    value={targetDeptId}
+                    onChange={(e) => {
+                      setTargetDeptId(e.target.value);
+                      setTargetUserId("");
+                    }}
+                  >
+                    <MenuItem value="">كل الأقسام المتاحة</MenuItem>
+                    {transferDeptOptions.map((d) => (
+                      <MenuItem key={d.id} value={String(d.id)}>
+                        {d.name_ar}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                )}
+
+                <TextField
+                  select
+                  fullWidth
+                  size="small"
+                  label="اختر الموظف *"
+                  value={targetUserId}
+                  onChange={(e) => setTargetUserId(e.target.value)}
+                >
+                  {transferEmployeeOptions.map((emp) => (
+                    <MenuItem key={emp.id} value={emp.id}>
+                      {emp.full_name}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              </>
             )}
           </Stack>
         </DialogContent>

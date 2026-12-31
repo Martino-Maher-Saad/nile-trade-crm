@@ -10,6 +10,8 @@ import {
 } from "@mui/material";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../../auth/context/AuthContext";
+import { useViewScope } from "../../../../shared/context/ViewScopeContext";
+import { useRequestScope } from "../../../requests/hooks/useRequests";
 import MobilePagination from "../../../../shared/components/MobilePagination";
 import { useDailyReports } from "../../hooks/useDailyReports";
 import { useDailyReportMutations } from "../../hooks/useDailyReportMutations";
@@ -18,7 +20,6 @@ import DailyReportCard from "../components/DailyReportCard";
 import AddDailyReportDialog from "../components/AddDailyReportDialog";
 import ManageDailyReportDialog from "../components/ManageDailyReportDialog";
 
-const ADMIN_ROLES = ["admin", "director"];
 const PAGE_SIZE = 31;
 
 const getTodayCairo = () =>
@@ -70,8 +71,11 @@ function MonthKpiCard({ label, value, sub, color = "primary.main" }) {
 
 export default function DailyReportsPage() {
   const { user } = useAuth();
+  const scope = useRequestScope();
+  const { viewScope, setViewScope } = useViewScope();
   const queryClient = useQueryClient();
-  const isAdminOrDirector = ADMIN_ROLES.includes(user?.roleCode);
+  const isAdminOnly = user?.roleCode === "admin";
+  const showEmployeeName = scope.canToggleScope && viewScope === "all";
 
   const [viewMode, setViewMode] = useState("today"); // today | month
   const [filterState, setFilterState] = useState(INITIAL_FILTERS);
@@ -211,7 +215,15 @@ export default function DailyReportsPage() {
         onRefresh={handleRefresh}
         isFetching={isFetching}
         totalCount={totalCount}
-        isAdminOrDirector={isAdminOrDirector}
+        canToggleScope={scope.canToggleScope}
+        isTopManager={scope.isTopManager}
+        viewScope={viewScope}
+        onToggleScope={() => {
+          setViewScope(viewScope === "all" ? "mine" : "all");
+          setFilterState((prev) => ({ ...prev, userId: "" }));
+          setPage(0);
+        }}
+        employeeOptions={scope.allowedEmployees}
       />
 
       {/* ملخص KPI للشهر الحالي (محسوب في المتصفح) */}
@@ -319,7 +331,8 @@ export default function DailyReportsPage() {
               <DailyReportCard
                 key={report.id}
                 report={report}
-                isAdminOrDirector={isAdminOrDirector}
+                isAdminOnly={isAdminOnly}
+                showEmployeeName={showEmployeeName}
                 currentUserId={user?.id}
                 onManage={setManagingReport}
               />
@@ -348,7 +361,7 @@ export default function DailyReportsPage() {
 
       <ManageDailyReportDialog
         report={managingReport}
-        canDelete={isAdminOrDirector}
+        canDelete={isAdminOnly}
         onClose={() => setManagingReport(null)}
         onUpdate={updateMutation.mutateAsync}
         onDelete={deleteMutation.mutateAsync}

@@ -18,14 +18,20 @@ export function useOpenStageIds() {
 export function useTaskCounts({
   assignedTo = null,
   departmentIds = null,
+  orScope = null,
   enabled = true,
 } = {}) {
   const { user } = useAuth();
   const openStageIds = useOpenStageIds();
 
   return useQuery({
-    queryKey: ["reminders", "counts", { assignedTo, departmentIds, openStageIds }],
-    queryFn: () => fetchTaskCounts({ assignedTo, departmentIds, openStageIds }),
+    queryKey: [
+      "reminders",
+      "counts",
+      { assignedTo, departmentIds, orScope, openStageIds },
+    ],
+    queryFn: () =>
+      fetchTaskCounts({ assignedTo, departmentIds, orScope, openStageIds }),
     enabled: Boolean(enabled && user && openStageIds.length > 0),
     staleTime: Infinity,
     gcTime: 1000 * 60 * 30,

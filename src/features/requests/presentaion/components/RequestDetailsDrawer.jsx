@@ -24,6 +24,7 @@ import {
   getEmployeeDepartmentIds,
 } from "../../../../shared/lookups/deptEmployeeUtils";
 import { useAuth } from "../../../auth/context/AuthContext";
+import { useRequestScope } from "../../hooks/useRequests";
 import StatusChip from "../../../../shared/components/StatusChip";
 import OrganizationAutocomplete from "./OrganizationAutocomplete";
 import ExtraPhonesInput from "./ExtraPhonesInput";
@@ -52,10 +53,12 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
 }) {
   const { user, can } = useAuth();
   const { data: lookups } = useLookups();
+  const scope = useRequestScope();
 
   const canEdit = can("requests.edit");
-  const canTransfer = can("requests.transfer");
-  const isTopManager = ["admin", "director"].includes(user?.roleCode);
+  // التحويل مسموح لمدير القسم فأعلى (حتى لو دوره sales) من الفرونت فقط
+  const canTransfer = scope.canToggleScope;
+  const isTopManager = scope.isTopManager;
 
   const [form, setForm] = useState(null);
   const [error, setError] = useState("");
@@ -128,34 +131,48 @@ const RequestDetailsDrawer = memo(function RequestDetailsDrawer({
     );
   }, [lookups?.employees, targetDepartment?.manager_id]);
 
-  const employeeOptions = useMemo(
-    () =>
-      filterEmployeesByDepartment(
-        lookups?.employees ?? [],
-        lookups?.departments ?? [],
-        form?.departmentId,
-        form?.assignedTo,
-      ),
-    [lookups?.employees, lookups?.departments, form?.departmentId, form?.assignedTo],
-  );
-
-  const departmentOptions = useMemo(
-    () =>
-      filterDepartmentsByEmployee(
-        lookups?.departments ?? [],
-        lookups?.employees ?? [],
-        canTransfer ? form?.assignedTo : request?.assignedTo,
-        form?.departmentId,
-      ),
-    [
-      lookups?.departments,
-      lookups?.employees,
-      canTransfer,
-      form?.assignedTo,
-      request?.assignedTo,
+  const employeeOptions = useMemo(() => {
+    const baseEmployees = isTopManager
+      ? lookups?.employees ?? []
+      : scope.allowedEmployees;
+    return filterEmployeesByDepartment(
+      baseEmployees,
+      lookups?.departments ?? [],
       form?.departmentId,
-    ],
-  );
+      form?.assignedTo,
+    );
+  }, [
+    isTopManager,
+    scope.allowedEmployees,
+    lookups?.employees,
+    lookups?.departments,
+    form?.departmentId,
+    form?.assignedTo,
+  ]);
+
+  const departmentOptions = useMemo(() => {
+    const baseDepartments = isTopManager
+      ? lookups?.departments ?? []
+      : scope.isDeptManager
+        ? scope.allowedDepartments
+        : lookups?.departments ?? [];
+    return filterDepartmentsByEmployee(
+      baseDepartments,
+      lookups?.employees ?? [],
+      canTransfer ? form?.assignedTo : request?.assignedTo,
+      form?.departmentId,
+    );
+  }, [
+    isTopManager,
+    scope.isDeptManager,
+    scope.allowedDepartments,
+    lookups?.departments,
+    lookups?.employees,
+    canTransfer,
+    form?.assignedTo,
+    request?.assignedTo,
+    form?.departmentId,
+  ]);
 
   const departmentChanged =
     Boolean(request && form?.departmentId) &&

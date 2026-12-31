@@ -556,6 +556,10 @@ export const ActivityDonutCard = memo(function ActivityDonutCard({
     { label: "نسخ", value: actionCounts.requests_cloned || 0, color: "#7C3AED", bg: "#F3E8FF" },
     { label: "مكالمات", value: actionCounts.call_clicked || 0, color: "#0068A8", bg: "#E6F2FA" },
     { label: "واتساب", value: actionCounts.whatsapp_clicked || 0, color: "#16A34A", bg: "#DCFCE7" },
+    { label: "تعيين تذكير", value: actionCounts.reminder_set || 0, color: "#D97706", bg: "#FEF3C7" },
+    { label: "تذكير مُسند", value: actionCounts.reminder_assigned || 0, color: "#0284C7", bg: "#E0F2FE" },
+    { label: "إنهاء تذكير", value: actionCounts.reminder_cleared || 0, color: "#64748B", bg: "#F1F5F9" },
+    { label: "استيراد إكسيل", value: actionCounts.excel_imported || 0, color: "#0F766E", bg: "#CCFBF1" },
   ];
 
   return (
@@ -674,7 +678,7 @@ export const ActivityDonutCard = memo(function ActivityDonutCard({
         <Box
           sx={{
             display: "grid",
-            gridTemplateColumns: "repeat(4, 1fr)",
+            gridTemplateColumns: { xs: "repeat(3, 1fr)", sm: "repeat(4, 1fr)" },
             gap: 0.75,
           }}
         >

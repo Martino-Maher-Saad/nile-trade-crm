@@ -14,6 +14,10 @@ const emptyActionCounts = () => ({
   requests_cloned: 0,
   call_clicked: 0,
   whatsapp_clicked: 0,
+  reminder_set: 0,
+  reminder_assigned: 0,
+  reminder_cleared: 0,
+  excel_imported: 0,
 });
 
 const getDeptKey = (val) => (val == null ? "__none__" : String(val));
@@ -51,7 +55,7 @@ export const aggregateDashboardSnapshot = ({
 
   const isTop = scopeLevel === "top";
   const isManager = scopeLevel === "manager";
-  const effectiveTeamMode = isTop || (isManager && scopeMode === "team");
+  const effectiveTeamMode = (isTop || isManager) && scopeMode === "team";
 
   // 1) Filter request cubes strictly in browser (0 requests!)
   const filteredCubes = reqCubes.filter((c) => {
@@ -60,8 +64,12 @@ export const aggregateDashboardSnapshot = ({
     const sKey = getSourceKey(c.s);
 
     if (!effectiveTeamMode && u !== currentUserId) return false;
-    if (effectiveTeamMode && isManager && !managedDeptSet.has(dKey)) {
-      // Allow manager to see their own requests inside managed depts only in team mode
+    if (
+      effectiveTeamMode &&
+      isManager &&
+      u !== currentUserId &&
+      !managedDeptSet.has(dKey)
+    ) {
       return false;
     }
     if (departmentId && dKey !== String(departmentId)) return false;
@@ -412,11 +420,18 @@ export const aggregateDashboardSnapshot = ({
   const availableDepartmentIds = new Set();
   for (const c of reqCubes) {
     if (!effectiveTeamMode && c.u !== currentUserId) continue;
-    if (effectiveTeamMode && isManager && !managedDeptSet.has(getDeptKey(c.d))) continue;
+    if (
+      effectiveTeamMode &&
+      isManager &&
+      c.u !== currentUserId &&
+      !managedDeptSet.has(getDeptKey(c.d))
+    ) {
+      continue;
+    }
     availableDepartmentIds.add(getDeptKey(c.d));
   }
   const currentUserEmp = empMap.get(currentUserId);
-  if (!effectiveTeamMode && currentUserEmp?.department_ids) {
+  if (currentUserEmp?.department_ids) {
     for (const id of currentUserEmp.department_ids) {
       availableDepartmentIds.add(String(id));
     }
@@ -425,11 +440,11 @@ export const aggregateDashboardSnapshot = ({
     for (const id of managedDeptIds) availableDepartmentIds.add(id);
   }
   const deptOptions = [];
-  if (isTop && availableDepartmentIds.has("__none__")) {
+  if (availableDepartmentIds.has("__none__")) {
     deptOptions.push({ id: "__none__", name_ar: "بدون قسم" });
   }
   for (const d of departments) {
-    if (isTop || availableDepartmentIds.has(String(d.id))) {
+    if ((isTop && effectiveTeamMode) || availableDepartmentIds.has(String(d.id))) {
       deptOptions.push({ id: String(d.id), name_ar: d.name_ar });
     }
   }
@@ -437,6 +452,7 @@ export const aggregateDashboardSnapshot = ({
   const empOptions = [];
   if (effectiveTeamMode) {
     const candidateIds = new Set();
+    if (currentUserId) candidateIds.add(currentUserId);
     if (isTop) {
       for (const e of employees) candidateIds.add(e.id);
     } else {

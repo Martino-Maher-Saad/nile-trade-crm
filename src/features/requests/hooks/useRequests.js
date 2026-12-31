@@ -19,9 +19,7 @@ export function useRequestScope() {
       .filter((d) => d.manager_id && d.manager_id === user?.id)
       .map((d) => d.id);
 
-    const isDeptManager =
-      !isTopManager &&
-      (managedDepartmentIds.length > 0 || user?.roleCode === "sales_manager");
+    const isDeptManager = !isTopManager && managedDepartmentIds.length > 0;
 
     const canToggleScope = isTopManager || isDeptManager;
 
@@ -61,6 +59,7 @@ export function useRequests(filters = {}) {
       assignedTo: null,
       departmentId: filters.departmentId || null,
       departmentIds: null,
+      orScope: null,
       onlyWithoutDepartment: false,
     };
 
@@ -86,20 +85,17 @@ export function useRequests(filters = {}) {
       return base;
     }
 
-    // وضع عرض الكل: مدير القسم
+    // وضع عرض الكل: مدير القسم (طلباته الشخصية في كل أقسامه + كل طلبات الأقسام التي يديرها)
     if (scope.managedDepartmentIds.length === 0) {
       base.assignedTo = user?.id;
       return base;
     }
 
-    base.departmentIds = scope.managedDepartmentIds;
+    base.orScope = {
+      userId: user?.id,
+      departmentIds: scope.managedDepartmentIds,
+    };
     base.assignedTo = filters.assignedTo || null;
-    if (
-      base.departmentId &&
-      !scope.managedDepartmentIds.includes(base.departmentId)
-    ) {
-      base.departmentId = null;
-    }
     return base;
   }, [filters, scope, viewScope, user?.id]);
 

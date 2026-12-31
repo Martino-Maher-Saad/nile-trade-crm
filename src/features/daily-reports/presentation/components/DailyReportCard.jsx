@@ -28,6 +28,10 @@ const ACTION_LABELS = {
   requests_cloned: "نسخ طلبات",
   call_clicked: "اتصال تليفون",
   whatsapp_clicked: "مراسلة واتساب",
+  reminder_set: "تعيين/تعديل تذكير",
+  reminder_assigned: "تذكير مُسند إليك",
+  reminder_cleared: "إنهاء/إلغاء تذكير",
+  excel_imported: "استيراد شيت إكسيل",
 };
 
 const STATUS_MAP = {
@@ -82,7 +86,8 @@ function KpiTile({ label, value, color = "text.primary" }) {
 
 const DailyReportCard = memo(function DailyReportCard({
   report,
-  isAdminOrDirector = false,
+  isAdminOnly = false,
+  showEmployeeName = false,
   currentUserId = null,
   onManage,
 }) {
@@ -104,7 +109,8 @@ const DailyReportCard = memo(function DailyReportCard({
     Boolean(currentUserId) &&
     report.userId === currentUserId &&
     report.reportDate === getTodayCairo();
-  const canManage = isAdminOrDirector || canEditOwnToday;
+  // التعديل/الحذف لغير اليوم أو لتقارير الغير للأدمن فقط
+  const canManage = isAdminOnly || canEditOwnToday;
 
   return (
     <Card
@@ -133,15 +139,21 @@ const DailyReportCard = memo(function DailyReportCard({
           sx={{ alignItems: "flex-start", justifyContent: "space-between", gap: 1 }}
         >
           <Box>
-            {isAdminOrDirector && (
-              <Typography variant="h6" fontWeight={800} color="primary.main">
+            {showEmployeeName && (
+              <Typography
+                variant="h6"
+                fontWeight={800}
+                color="primary.main"
+                dir="ltr"
+                style={{ direction: "ltr", textAlign: "left" }}
+              >
                 {report.employeeName}
               </Typography>
             )}
             <Typography
-              variant={isAdminOrDirector ? "subtitle2" : "h6"}
+              variant={showEmployeeName ? "subtitle2" : "h6"}
               fontWeight={700}
-              color={isAdminOrDirector ? "text.secondary" : "text.primary"}
+              color={showEmployeeName ? "text.secondary" : "text.primary"}
             >
               {formatArabicDate(report.reportDate)}
             </Typography>
@@ -152,7 +164,7 @@ const DailyReportCard = memo(function DailyReportCard({
             {canManage && (
               <Tooltip
                 title={
-                  isAdminOrDirector
+                  isAdminOnly
                     ? "إدارة / تعديل / حذف التقرير"
                     : "إضافة / تعديل بنود اليوم"
                 }
@@ -301,6 +313,37 @@ const DailyReportCard = memo(function DailyReportCard({
                   color="success"
                   variant="outlined"
                   label={`واتساب: ${sys.counts.whatsapp_clicked}`}
+                />
+              )}
+              {sys.counts.reminder_set > 0 && (
+                <Chip
+                  size="small"
+                  color="warning"
+                  variant="outlined"
+                  label={`تعيين تذكير: ${sys.counts.reminder_set}`}
+                />
+              )}
+              {sys.counts.reminder_assigned > 0 && (
+                <Chip
+                  size="small"
+                  color="info"
+                  variant="outlined"
+                  label={`تذكير مُسند: ${sys.counts.reminder_assigned}`}
+                />
+              )}
+              {sys.counts.reminder_cleared > 0 && (
+                <Chip
+                  size="small"
+                  variant="outlined"
+                  label={`إنهاء تذكير: ${sys.counts.reminder_cleared}`}
+                />
+              )}
+              {sys.counts.excel_imported > 0 && (
+                <Chip
+                  size="small"
+                  color="secondary"
+                  variant="outlined"
+                  label={`استيراد إكسيل: ${sys.counts.excel_imported}`}
                 />
               )}
             </Stack>

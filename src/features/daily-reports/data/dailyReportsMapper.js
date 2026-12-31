@@ -31,12 +31,18 @@ export const summarizeSystemActions = (actions = []) => {
     requests_cloned: 0,
     call_clicked: 0,
     whatsapp_clicked: 0,
+    reminder_set: 0,
+    reminder_assigned: 0,
+    reminder_cleared: 0,
+    excel_imported: 0,
   };
 
   for (const act of sorted) {
     if (act.action in counts) {
       counts[act.action] +=
-        act.action === "requests_transferred" || act.action === "requests_cloned"
+        act.action === "requests_transferred" ||
+        act.action === "requests_cloned" ||
+        act.action === "excel_imported"
           ? Number(act.count) || 1
           : 1;
     }

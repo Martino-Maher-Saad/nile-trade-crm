@@ -31,6 +31,7 @@ import ClearAllIcon from "@mui/icons-material/ClearAll";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { sanitizeDigitsOnly } from "../../../../core/utils/phoneUtils";
 import { useAuth } from "../../../auth/context/AuthContext";
+import { useViewScope } from "../../../../shared/context/ViewScopeContext";
 import { useLookups } from "../../../../shared/lookups/useLookups";
 import {
   buildLookupsMaps,
@@ -291,6 +292,7 @@ export default function RemindersPage() {
   const { user } = useAuth();
   const { data: lookups } = useLookups();
   const scope = useRequestScope();
+  const { viewScope, setViewScope } = useViewScope();
   const openStageIds = useOpenStageIds();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -299,7 +301,6 @@ export default function RemindersPage() {
   const initialStatus = searchParams.get("status") || "all";
 
   const [tab, setTab] = useState(initialTab);
-  const [viewScope, setViewScope] = useState("mine");
   const [page, setPage] = useState(0);
 
   // فلاتر تبويب 1: تذكيرات بموعد
@@ -338,15 +339,22 @@ export default function RemindersPage() {
 
   const scopeBase = useMemo(() => {
     if (!scope.canToggleScope || viewScope === "mine") {
-      return { assignedTo: user?.id || null, departmentIds: null };
+      return { assignedTo: user?.id || null, departmentIds: null, orScope: null };
     }
     if (scope.isTopManager) {
-      return { assignedTo: null, departmentIds: null };
+      return { assignedTo: null, departmentIds: null, orScope: null };
     }
     if (scope.managedDepartmentIds.length === 0) {
-      return { assignedTo: user?.id || null, departmentIds: null };
+      return { assignedTo: user?.id || null, departmentIds: null, orScope: null };
     }
-    return { assignedTo: null, departmentIds: scope.managedDepartmentIds };
+    return {
+      assignedTo: null,
+      departmentIds: null,
+      orScope: {
+        userId: user?.id || null,
+        departmentIds: scope.managedDepartmentIds,
+      },
+    };
   }, [scope, viewScope, user?.id]);
 
   const canFilterOthers = scope.canToggleScope && viewScope === "all";
@@ -356,6 +364,7 @@ export default function RemindersPage() {
   const { data: counts } = useTaskCounts({
     assignedTo: scopeBase.assignedTo,
     departmentIds: scopeBase.departmentIds,
+    orScope: scopeBase.orScope,
   });
 
   const maps = useMemo(() => buildLookupsMaps(lookups), [lookups]);
@@ -374,6 +383,7 @@ export default function RemindersPage() {
       pageSize: PAGE_SIZE,
       assignedTo: canFilterOthers && remEmpId ? remEmpId : scopeBase.assignedTo,
       departmentIds: scopeBase.departmentIds,
+      orScope: scopeBase.orScope,
       departmentId: canFilterOthers && remDeptId ? Number(remDeptId) : null,
       stageId: remStageId ? Number(remStageId) : null,
       statusFilter: remStatus,
@@ -409,6 +419,7 @@ export default function RemindersPage() {
       pageSize: PAGE_SIZE,
       assignedTo: canFilterOthers && ovEmpId ? ovEmpId : scopeBase.assignedTo,
       departmentIds: scopeBase.departmentIds,
+      orScope: scopeBase.orScope,
       departmentId: canFilterOthers && ovDeptId ? Number(ovDeptId) : null,
       stageId: ovStageId ? Number(ovStageId) : null,
       openStageIds,
@@ -499,7 +510,7 @@ export default function RemindersPage() {
         : "مهام أقسامي";
 
   const handleToggleScope = () => {
-    setViewScope((prev) => (prev === "all" ? "mine" : "all"));
+    setViewScope(viewScope === "all" ? "mine" : "all");
     setRemEmpId("");
     setRemDeptId("");
     setOvEmpId("");

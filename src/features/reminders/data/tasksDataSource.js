@@ -31,9 +31,19 @@ const REQUEST_SELECT_COLUMNS = `
 
 const applyScopeFilters = (
   query,
-  { assignedTo = null, departmentIds = null, departmentId = null },
+  {
+    assignedTo = null,
+    departmentIds = null,
+    departmentId = null,
+    orScope = null,
+  },
 ) => {
   let q = query;
+  if (orScope?.userId && orScope.departmentIds?.length > 0) {
+    q = q.or(
+      `assigned_to.eq.${orScope.userId},department_id.in.(${orScope.departmentIds.join(",")})`,
+    );
+  }
   if (assignedTo) q = q.eq("assigned_to", assignedTo);
   if (departmentId) {
     q = q.eq("department_id", departmentId);
@@ -49,6 +59,7 @@ export async function fetchScheduledRemindersPage({
   assignedTo = null,
   departmentIds = null,
   departmentId = null,
+  orScope = null,
   stageId = null,
   statusFilter = "all", // all | overdue | today | upcoming
   leadPhone = null,
@@ -63,7 +74,12 @@ export async function fetchScheduledRemindersPage({
     .select(REQUEST_SELECT_COLUMNS, { count: "exact" })
     .not("reminder_at", "is", null);
 
-  query = applyScopeFilters(query, { assignedTo, departmentIds, departmentId });
+  query = applyScopeFilters(query, {
+    assignedTo,
+    departmentIds,
+    departmentId,
+    orScope,
+  });
   if (stageId) query = query.eq("stage_id", stageId);
   if (leadPhone) query = query.ilike("lead_phone", `%${leadPhone}%`);
 
@@ -89,6 +105,7 @@ export async function fetchOverdueRequestsPage({
   assignedTo = null,
   departmentIds = null,
   departmentId = null,
+  orScope = null,
   stageId = null,
   openStageIds = [],
   delayBand = "all", // all | 2_4 | 5_7 | 7_plus
@@ -110,7 +127,12 @@ export async function fetchOverdueRequestsPage({
     .in("stage_id", openStageIds)
     .is("reminder_at", null);
 
-  query = applyScopeFilters(query, { assignedTo, departmentIds, departmentId });
+  query = applyScopeFilters(query, {
+    assignedTo,
+    departmentIds,
+    departmentId,
+    orScope,
+  });
   if (stageId) query = query.eq("stage_id", stageId);
 
   if (delayBand === "2_4") {
@@ -144,6 +166,7 @@ export async function fetchOverdueRequestsPage({
 export async function fetchTaskCounts({
   assignedTo = null,
   departmentIds = null,
+  orScope = null,
   openStageIds = [],
 } = {}) {
   const { nowIso, endOfTodayIso } = getTodayBoundsCairo();
@@ -165,10 +188,12 @@ export async function fetchTaskCounts({
   overdueRemQuery = applyScopeFilters(overdueRemQuery, {
     assignedTo,
     departmentIds,
+    orScope,
   });
   todayRemQuery = applyScopeFilters(todayRemQuery, {
     assignedTo,
     departmentIds,
+    orScope,
   });
 
   const promises = [overdueRemQuery, todayRemQuery];
@@ -184,6 +209,7 @@ export async function fetchTaskCounts({
     overdueReqQuery = applyScopeFilters(overdueReqQuery, {
       assignedTo,
       departmentIds,
+      orScope,
     });
     promises.push(overdueReqQuery);
   }

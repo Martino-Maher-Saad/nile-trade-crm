@@ -5,5 +5,5 @@ export const ROUTE_ROLES = {
   organizations: ["admin", "director"],
   oyaLeads: ["admin", "director"],
   dailyReports: ["admin", "director", "sales_manager", "sales"],
-  settings: ["admin", "director"],
+  settings: ["admin"],
 };

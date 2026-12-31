@@ -9,6 +9,7 @@ import {
 import { supabase } from "../../../core/lib/supabaseClient";
 import { getUserProfile, loginUser, logoutUser } from "../data/authRepo";
 import { clearAllDashboardCache } from "../../dashboard/utils/dashboardCache";
+import { clearViewScopeStorage } from "../../../shared/context/ViewScopeContext";
 
 const AuthContext = createContext(null);
 
@@ -39,6 +40,7 @@ export function AuthProvider({ children }) {
     } = supabase.auth.onAuthStateChange((event) => {
       if (event === "SIGNED_OUT") {
         clearAllDashboardCache();
+        clearViewScopeStorage();
         setUser(null);
       }
     });
@@ -53,6 +55,7 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(async () => {
     clearAllDashboardCache();
+    clearViewScopeStorage();
     await logoutUser();
     setUser(null);
   }, []);

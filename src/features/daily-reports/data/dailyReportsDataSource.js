@@ -4,6 +4,7 @@ export const fetchDailyReports = async ({
   page = 0,
   pageSize = 31,
   userId = null,
+  userIds = null,
   reportDate = null,
   dateFrom = null,
   dateTo = null,
@@ -18,7 +19,11 @@ export const fetchDailyReports = async ({
       { count: "exact" },
     );
 
-  if (userId) query = query.eq("user_id", userId);
+  if (userId) {
+    query = query.eq("user_id", userId);
+  } else if (Array.isArray(userIds) && userIds.length > 0) {
+    query = query.in("user_id", userIds);
+  }
   if (reportDate) {
     query = query.eq("report_date", reportDate);
   } else {

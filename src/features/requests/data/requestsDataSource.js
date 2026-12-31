@@ -13,6 +13,7 @@ export const fetchRequests = async ({
   centerId = null,
   departmentId = null,
   departmentIds = null,
+  orScope = null,
   onlyWithoutDepartment = false,
   sourceId = null,
   requestId = null,
@@ -65,6 +66,11 @@ export const fetchRequests = async ({
   if (countryId) query = query.eq("country_id", countryId);
   if (governorateId) query = query.eq("governorate_id", governorateId);
   if (centerId) query = query.eq("center_id", centerId);
+  if (orScope?.userId && orScope.departmentIds?.length > 0) {
+    query = query.or(
+      `assigned_to.eq.${orScope.userId},department_id.in.(${orScope.departmentIds.join(",")})`,
+    );
+  }
   if (onlyWithoutDepartment) {
     query = query.is("department_id", null);
   } else if (departmentId) {

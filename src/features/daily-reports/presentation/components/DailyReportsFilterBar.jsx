@@ -15,7 +15,8 @@ import RefreshIcon from "@mui/icons-material/Refresh";
 import ClearAllIcon from "@mui/icons-material/ClearAll";
 import CalendarMonthOutlinedIcon from "@mui/icons-material/CalendarMonthOutlined";
 import TodayOutlinedIcon from "@mui/icons-material/TodayOutlined";
-import { useLookups } from "../../../../shared/lookups/useLookups";
+import GroupsOutlinedIcon from "@mui/icons-material/GroupsOutlined";
+import PersonOutlinedIcon from "@mui/icons-material/PersonOutlined";
 
 const DailyReportsFilterBar = memo(function DailyReportsFilterBar({
   filters,
@@ -27,10 +28,14 @@ const DailyReportsFilterBar = memo(function DailyReportsFilterBar({
   onRefresh,
   isFetching = false,
   totalCount = 0,
-  isAdminOrDirector = false,
+  canToggleScope = false,
+  isTopManager = false,
+  viewScope = "mine",
+  onToggleScope,
+  employeeOptions = [],
 }) {
-  const { data: lookups } = useLookups();
   const hasActiveFilters = Boolean(filters.reportDate || filters.userId);
+  const showEmployeeFilter = canToggleScope && viewScope === "all";
 
   return (
     <Paper
@@ -55,7 +60,7 @@ const DailyReportsFilterBar = memo(function DailyReportsFilterBar({
             display: "grid",
             gridTemplateColumns: {
               xs: "1fr",
-              sm: isAdminOrDirector ? "1fr 1fr" : "240px",
+              sm: showEmployeeFilter ? "1fr 1fr" : "240px",
             },
             gap: 1.25,
           }}
@@ -70,7 +75,7 @@ const DailyReportsFilterBar = memo(function DailyReportsFilterBar({
             slotProps={{ inputLabel: { shrink: true } }}
           />
 
-          {isAdminOrDirector && (
+          {showEmployeeFilter && (
             <TextField
               select
               fullWidth
@@ -79,8 +84,10 @@ const DailyReportsFilterBar = memo(function DailyReportsFilterBar({
               value={filters.userId}
               onChange={(e) => onFilterChange("userId", e.target.value)}
             >
-              <MenuItem value="">جميع الموظفين</MenuItem>
-              {(lookups?.employees ?? []).map((emp) => (
+              <MenuItem value="">
+                {isTopManager ? "جميع الموظفين" : "جميع موظفي أقسامي"}
+              </MenuItem>
+              {employeeOptions.map((emp) => (
                 <MenuItem key={emp.id} value={emp.id}>
                   {emp.full_name}
                 </MenuItem>
@@ -103,6 +110,29 @@ const DailyReportsFilterBar = memo(function DailyReportsFilterBar({
             ps: { lg: 1.5 },
           }}
         >
+          {canToggleScope && (
+            <Button
+              variant={viewScope === "all" ? "contained" : "outlined"}
+              color={viewScope === "all" ? "secondary" : "primary"}
+              size="small"
+              startIcon={
+                viewScope === "all" ? (
+                  <PersonOutlinedIcon fontSize="small" />
+                ) : (
+                  <GroupsOutlinedIcon fontSize="small" />
+                )
+              }
+              onClick={onToggleScope}
+              sx={{ height: 38, px: 1.5 }}
+            >
+              {viewScope === "all"
+                ? "تقاريري فقط"
+                : isTopManager
+                  ? "تقارير الشركة"
+                  : "تقارير أقسامي"}
+            </Button>
+          )}
+
           <Button
             variant={viewMode === "month" ? "outlined" : "contained"}
             color={viewMode === "month" ? "primary" : "secondary"}
@@ -119,7 +149,7 @@ const DailyReportsFilterBar = memo(function DailyReportsFilterBar({
           >
             {viewMode === "month"
               ? "تقارير اليوم فقط"
-              : isAdminOrDirector
+              : showEmployeeFilter
                 ? "تقارير الشهر الحالي"
                 : "كل تقاريري خلال الشهر الحالي"}
           </Button>
